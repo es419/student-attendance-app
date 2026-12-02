@@ -24,6 +24,35 @@ await page.locator('#settingsToggle').click();await page.locator('#settingsDrawe
 await page.locator('[data-tab="shifts"]').click();await page.locator('.export-menu summary').click();await page.locator('#exportPdfBtn').click();await page.locator('#reportReady').waitFor({state:'visible'});const download=page.waitForEvent('download');await page.locator('#downloadPdfBtn').click();await (await download).saveAs(path.join(outputDir,'attendance-v2-report.pdf'));assert.ok(fs.readFileSync(path.join(outputDir,'attendance-v2-report.pdf')).subarray(0,8).toString().startsWith('%PDF'));await page.locator('#closeReportReady').click();
 for(const width of [320,390,620]){await page.setViewportSize({width,height:844});for(const theme of ['dark','light']){await page.evaluate(t=>{settings.themeMode=t;applyTheme()},theme);for(const tab of ['today','shifts','insights']){await page.locator('[data-tab="'+tab+'"]').click();await page.waitForTimeout(30);const widths=await page.evaluate(()=>({width:innerWidth,doc:document.documentElement.scrollWidth,main:document.querySelector('main').scrollWidth,client:document.querySelector('main').clientWidth}));console.log('LAYOUT',width,theme,tab,widths);assert.ok(widths.doc<=width+1);assert.ok(widths.main<=widths.client+1);const nav=await page.evaluate(()=>{const el=document.querySelector('.bottom-nav'),r=el.getBoundingClientRect(),style=getComputedStyle(el),p=getComputedStyle(el,'::before'),button=el.querySelector('.tab-btn.active').getBoundingClientRect(),tx=new DOMMatrixReadOnly(p.transform).m41;return {left:r.left,right:r.right,bottom:r.bottom,top:r.top,height:r.height,glass:style.backdropFilter,selectionLeft:r.right-parseFloat(style.borderRightWidth)-parseFloat(p.right)-parseFloat(p.width)+tx,buttonLeft:button.left,selected:el.querySelector('.tab-btn.active').getAttribute('aria-current')}});assert.ok(nav.left>=12&&nav.right<=width-12);assert.ok(844-nav.bottom>=10);assert.ok(nav.height>=64&&nav.height<=80);assert.ok(nav.glass.includes('blur'));assert.ok(Math.abs(nav.selectionLeft-nav.buttonLeft)<2);assert.equal(nav.selected,'page');if(tab==='shifts'){const clear=await page.evaluate(()=>{const list=document.querySelector('#entriesContainer');list.scrollTop=list.scrollHeight;const last=list.querySelector('.swipe-wrap:last-child');return !last||last.getBoundingClientRect().bottom<=document.querySelector('.bottom-nav').getBoundingClientRect().top-10});assert.ok(clear,'last shift must scroll clear of the floating navigation')}}}}
 await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'no-preference'});await page.locator('[data-tab="today"]').click();await page.waitForTimeout(450);const before=await page.locator('.bottom-nav').evaluate(el=>getComputedStyle(el,'::before').transform);await page.locator('[data-tab="shifts"]').click();await page.waitForTimeout(80);const during=await page.locator('.bottom-nav').evaluate(el=>getComputedStyle(el,'::before').transform);await page.waitForTimeout(450);const after=await page.locator('.bottom-nav').evaluate(el=>getComputedStyle(el,'::before').transform);assert.notEqual(before,during);assert.notEqual(during,after);await page.screenshot({path:path.join(outputDir,'pill-navigation-light.png')});await page.evaluate(()=>{settings.themeMode='dark';applyTheme()});await page.screenshot({path:path.join(outputDir,'pill-navigation-dark.png')});await page.emulateMedia({reducedMotion:'reduce'});
+// Layout regressions: status messages must not move the brand; settings content
+// scrolls independently of its header/footer, including on short mobile screens.
+for(const width of [320,390,620]){
+  await page.setViewportSize({width,height:568});
+  const positions=await page.evaluate(()=>{
+    const status=document.querySelector('#syncStatus'),original=status.textContent;
+    const result=['שומר…','נשמר בענן','פעולה לא נשמרה','מחובר לחשבון'].map(text=>{
+      status.textContent=text;
+      const brand=document.querySelector('.brand').getBoundingClientRect();
+      return [brand.x,brand.y,document.querySelector('.topbar').getBoundingClientRect().height];
+    });
+    status.textContent=original;return result;
+  });
+  for(const position of positions)assert.deepEqual(position,positions[0],'sync status must not move the header');
+  await page.locator('#settingsToggle').click();
+  const payGroup=page.locator('.set-group').filter({has:page.locator('summary').filter({hasText:'שכר ושעות'})});
+  if(await payGroup.getAttribute('open')===null)await payGroup.locator('summary').click();
+  const settingsLayout=await page.evaluate(()=>{
+    const group=document.querySelector('.set-group[open]'),save=document.querySelector('.settings-save');
+    const before=save.getBoundingClientRect();group.scrollTop=group.scrollHeight;
+    const after=save.getBoundingClientRect(),content=group.getBoundingClientRect();
+    return {before:before.y,after:after.y,bottom:after.bottom,contentBottom:content.bottom,scroll:group.scrollTop,overflow:group.scrollHeight>group.clientHeight};
+  });
+  assert.equal(settingsLayout.before,settingsLayout.after,'settings save action stays fixed while scrolling');
+  assert.ok(settingsLayout.bottom<=568&&settingsLayout.contentBottom<=settingsLayout.after+1);
+  assert.ok(settingsLayout.overflow&&settingsLayout.scroll>0,'long settings must scroll');
+  await page.locator('#settingsClose').click();
+  await page.locator('#drawerOverlay').waitFor({state:'hidden'});
+}
 assert.deepEqual(errors,[]);console.log('APP_FEATURES_PASSED');await context.close();
 // Real service-worker update, waiting-worker UI and draft protection.
 await browser.close();browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}:{}),args:process.env.BROWSER_SINGLE_PROCESS?['--no-sandbox','--single-process','--no-zygote']:[]});const uc=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'allow',reducedMotion:'reduce'}),up=await uc.newPage();up.on('pageerror',e=>console.log('UPDATE_PAGE_ERROR',String(e)));up.on('console',m=>{if(m.type()==='error')console.log('UPDATE_CONSOLE_ERROR',m.text())});

@@ -48,8 +48,7 @@ if ('serviceWorker' in navigator) {
 </script>
 <link rel="dns-prefetch" href="//ojzemdselyxxscbbvssm.supabase.co">
 <link rel="preconnect" href="https://ojzemdselyxxscbbvssm.supabase.co" crossorigin>
-<link rel="stylesheet" href="styles.css?v=2.0.2-b24">
-<link rel="stylesheet" href="professional.css?v=2.0.2-b24">
+<link rel="stylesheet" href="styles.css?v=2.0.3-b25">
 </head>
 <body>
 <div class="initial-splash" id="initialSplash" aria-live="polite">
@@ -104,6 +103,7 @@ if ('serviceWorker' in navigator) {
       <button type="button" class="settings-close" id="settingsClose" aria-label="סגירת הגדרות">✕</button>
     </div>
 
+    <div class="settings-content">
     <details class="set-group"><summary>מראה ותצוגה</summary>
     <div class="theme-mode-toggle">
       <button type="button" class="theme-mode-btn" data-mode="system"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>מערכת</button>
@@ -191,7 +191,6 @@ if ('serviceWorker' in navigator) {
     <p class="settings-note">תזכורות היציאה נקבעות רק אחרי שנכנסת למשמרת ומתבטלות מיד כשאתה מחתים יציאה.</p>
     </details>
 
-    <div class="settings-save"><button id="saveSettings" type="button">שמור הגדרות</button></div>
     <details class="set-group"><summary>חשבון ונתונים</summary>
       <p class="settings-note">הרישומים נשמרים בחשבון האישי שלך בענן.</p>
       <button id="signOutBtn" type="button" class="account-signout">התנתקות מהחשבון</button>
@@ -202,6 +201,8 @@ if ('serviceWorker' in navigator) {
       <div class="about-app"><img src="icon-192.png" alt="" width="64" height="64"><h3>נוכחות+</h3><p data-app-version></p></div>
       <button type="button" id="whatsNewBtn">מה חדש בגרסה</button><button type="button" id="checkUpdatesBtn">בדיקת עדכונים</button><p id="updateStatus" class="settings-note" role="status"></p>
     </details>
+    </div>
+    <div class="settings-save"><button id="saveSettings" type="button">שמור הגדרות</button></div>
   </aside>
   <div class="drawer-overlay" id="drawerOverlay" hidden></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -214,12 +215,12 @@ if ('serviceWorker' in navigator) {
 <script src="vendor/supabase.js"></script>
 <script src="calc.js?v=attendance-calc-v10"></script>
 <script src="planner.js?v=2"></script>
-<script src="planner-ui.js?v=2.0.2-b24"></script>
-<script src="release.js?v=2.0.2-b24"></script>
-<script src="records.js?v=2.0.2-b24"></script>
-<script src="report.js?v=2.0.2-b24"></script>
-<script src="enhancements.js?v=2.0.2-b24"></script>
-<script src="updates.js?v=2.0.2-b24"></script>
-<script src="app.js?v=2.0.2-b24"></script>
+<script src="planner-ui.js?v=2.0.3-b25"></script>
+<script src="release.js?v=2.0.3-b25"></script>
+<script src="records.js?v=2.0.3-b25"></script>
+<script src="report.js?v=2.0.3-b25"></script>
+<script src="enhancements.js?v=2.0.3-b25"></script>
+<script src="updates.js?v=2.0.3-b25"></script>
+<script src="app.js?v=2.0.3-b25"></script>
 </body>
 </html>
