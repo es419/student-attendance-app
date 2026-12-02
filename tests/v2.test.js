@@ -41,7 +41,7 @@ test('release metadata, package and generated assets are consistent',()=>{
   cp.execFileSync(process.execPath,['scripts/release.cjs','--check'],{cwd:require('node:path').resolve(__dirname,'..')});
   const r=require('../release.json'),p=require('../package.json');assert.equal(p.version,r.version);
   const html=fs.readFileSync(require.resolve('../index.html'),'utf8'),sw=fs.readFileSync(require.resolve('../sw.js'),'utf8');
-  for(const f of ['professional.css','enhancements.js','records.js','report.js','updates.js','release.js']){assert.ok(html.includes(`${f}?v=${r.version}-b${r.build}`));assert.ok(sw.includes(`${f}?v=${r.version}-b${r.build}`));}
+  for(const f of ['styles.css','enhancements.js','records.js','report.js','updates.js','release.js']){assert.ok(html.includes(`${f}?v=${r.version}-b${r.build}`));assert.ok(sw.includes(`${f}?v=${r.version}-b${r.build}`));}
 });
 function updater({safe=true,controlled=true}={}){
   const elements={},listeners={};let posts=0,reloads=0,updateError=false;
@@ -77,6 +77,6 @@ test('worker installation does not skip waiting; only an explicit message activa
 });
 test('partial release download is rejected and its incomplete cache is removed',async()=>{
   const handlers={};let deleted=false;
-  const c=vm.createContext({self:{addEventListener:(k,fn)=>handlers[k]=fn},caches:{open:async()=>({put:async()=>{}}),delete:async()=>{deleted=true}},fetch:async path=>({ok:!path.includes('professional.css')}),Response});
+  const c=vm.createContext({self:{addEventListener:(k,fn)=>handlers[k]=fn},caches:{open:async()=>({put:async()=>{}}),delete:async()=>{deleted=true}},fetch:async path=>({ok:!path.includes('styles.css')}),Response});
   vm.runInContext(fs.readFileSync(require.resolve('../sw.js'),'utf8'),c);let pending;handlers.install({waitUntil:p=>pending=p});await assert.rejects(pending,/Incomplete/);assert.equal(deleted,true);
 });

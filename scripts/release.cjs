@@ -8,6 +8,6 @@ function update(file,transform){const p=path.join(root,file),old=fs.existsSync(p
 update('release.js',()=>generated);
 update('package.json',s=>{const p=JSON.parse(s);p.version=r.version;return JSON.stringify(p,null,2)+'\n'});
 update('package-lock.json',s=>{const p=JSON.parse(s);p.version=r.version;if(p.packages?.[''])p.packages[''].version=r.version;return JSON.stringify(p,null,2)+'\n'});
-update('index.html',s=>s.replace(/((?:styles\.css|professional\.css|app\.js|planner-ui\.js|records\.js|report\.js|enhancements\.js|release\.js|updates\.js)\?v=)[^"']+/g,`$1${key}`));
-update('sw.js',s=>s.replace(/const CACHE_NAME = '[^']+';/,`const CACHE_NAME = 'attendance-shell-${key}';`).replace(/((?:styles\.css|professional\.css|app\.js|planner-ui\.js|records\.js|report\.js|enhancements\.js|release\.js|updates\.js)\?v=)[^"']+/g,`$1${key}`));
+update('index.html',s=>s.replace(/((?:styles\.css|app\.js|planner-ui\.js|records\.js|report\.js|enhancements\.js|release\.js|updates\.js)\?v=)[^"']+/g,`$1${key}`));
+update('sw.js',s=>s.replace(/const CACHE_NAME = '[^']+';/,`const CACHE_NAME = 'attendance-shell-${key}';`).replace(/((?:styles\.css|app\.js|planner-ui\.js|records\.js|report\.js|enhancements\.js|release\.js|updates\.js)\?v=)[^"']+/g,`$1${key}`));
 if(failures.length)throw Error(`Run npm run release:build: ${failures.join(', ')}`);
