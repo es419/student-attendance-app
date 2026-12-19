@@ -3226,10 +3226,10 @@ main.month-loading #entriesContainer {
 }
 :root {
   --radius: 14px;
-  --nav-height: 72px;
+  --nav-height: 60px;
   --nav-safe-bottom: env(safe-area-inset-bottom, 0px);
   /* The home-indicator inset is counted once, never added to an arbitrary gap. */
-  --nav-bottom: max(12px, var(--nav-safe-bottom));
+  --nav-bottom: max(8px, var(--nav-safe-bottom));
   --nav-clearance: calc(var(--nav-height) + var(--nav-bottom) + 12px);
   --nav-content-pad: var(--nav-clearance);
 }
@@ -3319,8 +3319,8 @@ main:not(.today-active):not(.shifts-active) {
   background: var(--brass);
   animation: livePulse 1.6s ease-out infinite;
 }
-/* Floating navigation is anchored to the existing viewport-sized app shell.
-   All three scroll containers reserve its footprint; no measured viewport offset. */
+/* Compact floating navigation anchored to the viewport-sized app shell.
+   All three scroll containers reserve its footprint. */
 html[data-theme="light"] {
   --nav-glass: rgba(255, 255, 255, 0.86);
   --nav-rim: rgba(255, 255, 255, 0.96);
@@ -3338,14 +3338,14 @@ html[data-accent="teal"] { --nav-selection: rgba(43, 138, 134, 0.19); }
 
 .bottom-nav.tab-bar {
   --idx: 0;
-  --nav-padding: 5px;
+  --nav-padding: 4px;
   --nav-gap: 4px;
   position: absolute;
-  left: max(14px, env(safe-area-inset-left, 0px));
-  right: max(14px, env(safe-area-inset-right, 0px));
+  left: max(18px, env(safe-area-inset-left, 0px));
+  right: max(18px, env(safe-area-inset-right, 0px));
   bottom: var(--nav-bottom);
   width: auto;
-  max-width: 420px;
+  max-width: 340px;
   height: var(--nav-height);
   margin: 0 auto;
   display: flex;
@@ -3361,8 +3361,8 @@ html[data-accent="teal"] { --nav-selection: rgba(43, 138, 134, 0.19); }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .bottom-nav.tab-bar {
     background: var(--nav-glass);
-    -webkit-backdrop-filter: blur(22px) saturate(150%);
-    backdrop-filter: blur(22px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(135%);
+    backdrop-filter: blur(16px) saturate(135%);
   }
 }
 .bottom-nav[data-active="shifts"] { --idx: 1; }
@@ -3387,23 +3387,23 @@ html[data-accent="teal"] { --nav-selection: rgba(43, 138, 134, 0.19); }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
   min-height: 44px;
-  padding: 4px 2px;
+  padding: 3px 2px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--ink-dim);
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
   transition: color 0.2s ease, transform 0.18s ease;
 }
 .bottom-nav .tab-btn svg {
-  width: 23px;
-  height: 23px;
+  width: 20px;
+  height: 20px;
   flex: none;
   fill: none;
   stroke: currentColor;
@@ -3945,15 +3945,42 @@ html[data-accent="teal"] { --nav-selection: rgba(43, 138, 134, 0.19); }
 }
 
 /* ---------- app geometry (single source of truth) ----------
-   The shell fills the viewport; the pill is positioned inside it, not against
-   a JavaScript-computed screen height. Keep the keyboard override intact. */
+   Explicit viewport height avoids inheriting a shortened fixed-position
+   containing box. In a home-screen PWA the browser chrome is absent. */
 .app {
   position: fixed;
-  inset: 0;
-  height: auto;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100dvh;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
+}
+@supports (-webkit-touch-callout: none) {
+  /* iOS WebKit can show colored compositing tiles when a blurred layer
+     overlaps a transformed, fixed app shell. Use a tinted surface instead. */
+  .bottom-nav.tab-bar {
+    background: var(--surface-2);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  @media (display-mode: standalone) {
+    :root {
+      /* Keep clearance above the home indicator without duplicating a
+         reported bottom inset in the full-screen standalone viewport. */
+      --nav-bottom: max(8px, min(26px, var(--nav-safe-bottom)));
+    }
+    .app {
+      height: 100vh;
+      height: 100lvh;
+    }
+  }
+}
+/* Keyboard geometry always wins over the standalone full-height rule. */
+html.keyboard-open .app {
+  top: var(--app-top, 0px);
+  bottom: auto;
+  height: var(--app-h, 100%);
 }
 html.keyboard-open {
   --nav-clearance: 12px;
