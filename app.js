@@ -2355,6 +2355,40 @@ if(window.visualViewport){
   document.addEventListener('focusout', () => setTimeout(syncViewport, 250));
 }
 
+// iOS standalone can report innerHeight one top-inset shorter than the screen (dead strip at the
+// bottom). Detect exactly that case and size the app to the real screen height.
+(function(){
+  const root = document.documentElement;
+  const insetTop = () => {
+    const p = document.createElement('div');
+    p.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px)';
+    document.body.appendChild(p);
+    const v = parseFloat(getComputedStyle(p).paddingTop) || 0;
+    p.remove();
+    return v;
+  };
+  const apply = () => {
+    if(root.classList.contains('keyboard-open')) return;
+    const standalone = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    const gap = screen.height - window.innerHeight;
+    const portrait = window.innerHeight > window.innerWidth;
+    if(standalone && portrait && gap > 0 && gap <= insetTop() + 2){
+      root.style.setProperty('--real-h', `${screen.height}px`);
+      root.classList.add('vh-fix');
+    }else{
+      root.style.removeProperty('--real-h');
+      root.classList.remove('vh-fix');
+    }
+  };
+  const later = () => { apply(); setTimeout(apply, 300); setTimeout(apply, 1200); };
+  window.addEventListener('resize', later);
+  window.addEventListener('orientationchange', later);
+  window.addEventListener('pageshow', later);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) later(); });
+  if(window.visualViewport) window.visualViewport.addEventListener('resize', () => setTimeout(apply, 300));
+  later();
+})();
+
 // Temporary diagnostics: triple-tap the app title to show/hide live viewport numbers.
 (function(){
   let taps = 0, timer = null, box = null, tick = null;
@@ -2369,7 +2403,7 @@ if(window.visualViewport){
     const ar = r(app), nr = r(nav);
     return `innerH ${window.innerHeight}  screenH ${screen.height}  vvH ${vv ? Math.round(vv.height) : '-'}\n` +
       `inset ${inset}\nstandalone ${navigator.standalone === true}  kb ${document.documentElement.classList.contains('keyboard-open')}\n` +
-      `.app bottom ${ar ? Math.round(ar.bottom) : '-'}  nav bottom ${nr ? Math.round(nr.bottom) : '-'}`;
+      `.app bottom ${ar ? Math.round(ar.bottom) : '-'}  nav bottom ${nr ? Math.round(nr.bottom) : '-'}  vh-fix ${document.documentElement.classList.contains('vh-fix')}`;
   };
   document.addEventListener('click', e => {
     if(!e.target.closest || !e.target.closest('.brand h1')) return;
