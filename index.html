@@ -12,11 +12,11 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- Let iOS manage its native status bar. The deprecated translucent mode is install-time metadata and can letterbox the web viewport. -->
 <meta name="apple-mobile-web-app-title" content="נוכחות+">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="format-detection" content="telephone=no">
-<meta name="theme-color" id="themeColorMeta" content="#0d1622">
+<meta name="theme-color" id="themeColorMeta" content="#0b121b">
 <script>
 // Apply saved theme instantly to prevent Flash of Unstyled Content (FOUC)
 (function(){
@@ -29,7 +29,7 @@
     document.documentElement.setAttribute('data-theme', mode);
     document.documentElement.setAttribute('data-accent', (cached && cached.accentColor) ? cached.accentColor : 'bronze');
     var meta = document.getElementById('themeColorMeta');
-    if(meta) meta.setAttribute('content', mode === 'dark' ? '#0d1622' : '#f2f4f7');
+    if(meta) meta.setAttribute('content', mode === 'dark' ? '#0b121b' : '#f3f5f8');
   }catch(e){
     document.documentElement.setAttribute('data-theme', 'light');
   }
@@ -48,7 +48,7 @@ if ('serviceWorker' in navigator) {
 </script>
 <link rel="dns-prefetch" href="//ojzemdselyxxscbbvssm.supabase.co">
 <link rel="preconnect" href="https://ojzemdselyxxscbbvssm.supabase.co" crossorigin>
-<link rel="stylesheet" href="styles.css?v=2.0.6-b32">
+<link rel="stylesheet" href="styles.css?v=2.0.7-b33">
 </head>
 <body>
 <div id="viewportProbe" aria-hidden="true"></div>
@@ -200,7 +200,7 @@ if ('serviceWorker' in navigator) {
 
     <details class="set-group"><summary>אודות ועדכונים</summary>
       <div class="about-app"><img src="icon-192.png" alt="" width="64" height="64"><h3>נוכחות+</h3><p data-app-version></p></div>
-      <button type="button" id="whatsNewBtn">מה חדש בגרסה</button><button type="button" id="checkUpdatesBtn">בדיקת עדכונים</button><button type="button" id="layoutDiagnosticBtn">אבחון תצוגה</button><pre id="layoutDiagnosticOutput" hidden></pre><p id="updateStatus" class="settings-note" role="status"></p>
+      <button type="button" id="whatsNewBtn">מה חדש בגרסה</button><button type="button" id="checkUpdatesBtn">בדיקת עדכונים</button><button type="button" id="layoutDiagnosticBtn">אבחון תצוגה</button><p id="layoutInstallHint" class="settings-note" hidden>ייתכן שהאייקון במסך הבית עדיין משתמש בהגדרת התצוגה הישנה של iOS. ודא שהנתונים נשמרו בענן, פתח את הגרסה החדשה ב־Safari והוסף מחדש למסך הבית. אין צורך לאפס נתונים.</p><pre id="layoutDiagnosticOutput" hidden></pre><p id="updateStatus" class="settings-note" role="status"></p>
     </details>
     </div>
     <div class="settings-save"><button id="saveSettings" type="button">שמור הגדרות</button></div>
@@ -216,13 +216,13 @@ if ('serviceWorker' in navigator) {
 <script src="vendor/supabase.js"></script>
 <script src="calc.js?v=attendance-calc-v10"></script>
 <script src="planner.js?v=2"></script>
-<script src="planner-ui.js?v=2.0.6-b32"></script>
-<script src="release.js?v=2.0.6-b32"></script>
-<script src="records.js?v=2.0.6-b32"></script>
-<script src="report.js?v=2.0.6-b32"></script>
-<script src="enhancements.js?v=2.0.6-b32"></script>
-<script src="updates.js?v=2.0.6-b32"></script>
-<script src="viewport.js?v=2.0.6-b32"></script>
-<script src="app.js?v=2.0.6-b32"></script>
+<script src="planner-ui.js?v=2.0.7-b33"></script>
+<script src="release.js?v=2.0.7-b33"></script>
+<script src="records.js?v=2.0.7-b33"></script>
+<script src="report.js?v=2.0.7-b33"></script>
+<script src="enhancements.js?v=2.0.7-b33"></script>
+<script src="updates.js?v=2.0.7-b33"></script>
+<script src="viewport.js?v=2.0.7-b33"></script>
+<script src="app.js?v=2.0.7-b33"></script>
 </body>
 </html>

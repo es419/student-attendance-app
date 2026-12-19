@@ -6,7 +6,15 @@
   else {root.AttendanceViewport=api;api.install(root);}
 })(typeof window!=='undefined'?window:globalThis,function(){
   const positive=n=>Number.isFinite(n)&&n>0;
-  function geometry({fixedHeight,visualHeight,visualTop=0,scale=1,typing=false,innerHeight=fixedHeight,safeBottom=0,screenHeight=0,standaloneIOS=false,baselineHeight=0}){
+  // WebKit 313800: old installed icons can expose a viewport shortened by the
+  // status-bar height *and* still report the same top inset inside the page.
+  // A native status bar normally leaves safeTop=0; its missing height is ABOVE
+  // the document and must never be subtracted from the bottom safe area.
+  function legacyStatusBarGap({fixedHeight=0,screenHeight=0,safeTop=0,standaloneIOS=false,scale=1}){
+    return standaloneIOS&&Math.abs(scale-1)<0.03&&positive(fixedHeight)&&positive(screenHeight)
+      &&safeTop>20&&Math.abs(screenHeight-fixedHeight-safeTop)<=3;
+  }
+  function geometry({fixedHeight,visualHeight,visualTop=0,scale=1,typing=false,innerHeight=fixedHeight,safeBottom=0,safeTop=0,screenHeight=0,standaloneIOS=false,baselineHeight=0}){
     const height=positive(fixedHeight)?fixedHeight:positive(innerHeight)?innerHeight:0;
     const unzoomed=Math.abs(scale-1)<0.03;
     const visible=unzoomed&&positive(visualHeight);
@@ -14,10 +22,9 @@
     const visualEnd=visible?Math.min(height,top+visualHeight):height;
     const bottom=Math.max(0,height-visualEnd);
     const keyboard=typing&&visible&&Math.max(height,innerHeight,baselineHeight)-visualHeight>120;
-    // In a home-screen app the OS can already reserve the bottom inset.
-    // Screen size is ONLY used to avoid charging that inset twice, never
-    // to size or extend the shell beyond the browser's actual fixed box.
-    const excluded=standaloneIOS&&unzoomed&&positive(screenHeight)&&screenHeight>=height
+    // Keep the old letterboxed icon usable while the user reinstalls. No
+    // normal/native status-bar height is counted as bottom clearance.
+    const excluded=legacyStatusBarGap({fixedHeight:height,screenHeight,safeTop,standaloneIOS,scale})
       ?Math.max(0,screenHeight-height):0;
     const safe=Math.max(0,safeBottom-bottom-Math.min(safeBottom,excluded));
     return {top:Math.round(top),bottom:Math.round(bottom),keyboard,navBottom:Math.max(8,Math.ceil(safe))};
@@ -37,8 +44,9 @@
       if(!typing&&Math.abs((vv?.scale||1)-1)<0.03)baselineHeight=Math.max(fixed.height,vv?.height||0);
       const metrics={fixedHeight:fixed.height,visualHeight:vv?.height,visualTop:vv?.offsetTop||0,scale:vv?.scale||1,
         typing,baselineHeight,innerHeight:win.innerHeight,
-        safeBottom:parseFloat(style.paddingBottom)||0,screenHeight:win.screen?.height,standaloneIOS};
-      const next=geometry(metrics);latest={...metrics,...next};
+        safeBottom:parseFloat(style.paddingBottom)||0,safeTop:parseFloat(style.paddingTop)||0,screenHeight:win.screen?.height,standaloneIOS};
+      const next=geometry(metrics);latest={...metrics,...next,legacyStatusBarGap:legacyStatusBarGap(metrics)};
+      const hint=doc.getElementById('layoutInstallHint');if(hint)hint.hidden=!latest.legacyStatusBarGap;
       for(const [key,value] of [['--viewport-top',next.top],['--viewport-bottom',next.bottom],['--nav-bottom',next.navBottom]])
         if(root.style.getPropertyValue(key)!==value+'px')root.style.setProperty(key,value+'px');
       root.classList.toggle('keyboard-open',next.keyboard);
@@ -55,7 +63,7 @@
       sync();
       function rect(selector){const el=doc.querySelector(selector);if(!el)return null;const r=el.getBoundingClientRect();return {top:Math.round(r.top),bottom:Math.round(r.bottom),height:Math.round(r.height),width:Math.round(r.width)};}
       const nav=doc.querySelector('.bottom-nav'),app=doc.getElementById('appRoot');
-      return {build:win.AttendanceRelease?.build,viewport:latest,app:rect('#appRoot'),nav:rect('.bottom-nav'),
+      return {build:win.AttendanceRelease?.build,statusBarMeta:doc.querySelector('meta[name=apple-mobile-web-app-status-bar-style]')?.content||'native default (HTML)',viewport:latest,app:rect('#appRoot'),nav:rect('.bottom-nav'),
         appOverflow:app?win.getComputedStyle(app).overflow:null,navPosition:nav?win.getComputedStyle(nav).position:null,
         navFullyVisible:nav?(()=>{const r=nav.getBoundingClientRect();const x=r.left+r.width/2;return [r.top+2,r.bottom-2].every(y=>{const e=doc.elementFromPoint(x,y);return e&&nav.contains(e);});})():false};
     }
@@ -70,5 +78,5 @@
     });
     return {sync,diagnostics};
   }
-  return {geometry,install};
+  return {geometry,legacyStatusBarGap,install};
 });
