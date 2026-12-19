@@ -264,20 +264,13 @@ button {
 }
 
 .topbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  padding: calc(14px + env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px))
-    12px max(18px, env(safe-area-inset-left, 0px));
-  border-bottom: 1px solid var(--border);
-  position: relative;
-  z-index: 10;
-  /* Keep the header completely solid: no translucent/blurred layer in either theme. */
-  background-color: var(--bg);
-  background-image: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: none;
-  isolation: isolate;
+  gap: 8px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
+    8px max(16px, env(safe-area-inset-left, 0px));
+  background: transparent;
 }
 .brand {
   display: flex;
@@ -329,7 +322,7 @@ button {
 }
 
 main {
-  padding: 16px;
+  padding: 8px 16px 0;
 }
 @media (max-width: 600px) {
   input,
@@ -1514,6 +1507,10 @@ input[type="time"]::-webkit-date-and-time-value {
   main {
     padding-inline: 12px;
   }
+  .topbar {
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
   .ledger-card {
     padding-inline: 14px;
   }
@@ -1608,12 +1605,6 @@ body {
   height: 100%;
   min-height: 0;
 }
-.topbar {
-  flex: 0 0 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 8px;
-}
 .auth-screen {
   height: 100%;
   min-height: 0;
@@ -1621,20 +1612,16 @@ body {
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
 }
-main {
+/* The header and all tabs share one full-height scrolling surface.
+   Clearance is scrollable, not a reserved footer or a second viewport. */
+.app-scroll {
   flex: 1 1 auto;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
-  overscroll-behavior-y: contain;
-  -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
-  scrollbar-width: none;
-  padding-bottom: 0;
-}
-main::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
+  padding-bottom: var(--nav-clearance);
+  scroll-padding-bottom: var(--nav-clearance);
 }
 .tab-panel[hidden] {
   display: none !important;
@@ -1777,52 +1764,13 @@ main::-webkit-scrollbar {
   color: var(--ink-dim);
 }
 
-/* ---------- shifts tab: fixed header, only the list scrolls ---------- */
-main.shifts-active {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding-bottom: 0;
-}
-main.shifts-active > .tab-panel[data-panel="shifts"] {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
+/* ---------- shifts tab spacing (the list is not a separate scroller) ---------- */
 main.shifts-active .month-select,
-main.shifts-active .add-entry-trigger {
-  flex: 0 0 auto;
-}
-main.shifts-active .month-select {
-  margin: 0 0 12px;
-}
 main.shifts-active .add-entry-trigger {
   margin: 0 0 12px;
 }
 main.shifts-active .entries-list {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
   margin-bottom: 0;
-}
-main.shifts-active .list-header {
-  flex: 0 0 auto;
-}
-main.shifts-active .entries-list #entriesContainer {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-  scrollbar-width: none;
-}
-main.shifts-active .entries-list #entriesContainer::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
 }
 
 /* ---------- entry editor: consistent, iOS-safe form controls ---------- */
@@ -1925,43 +1873,14 @@ main.shifts-active .entries-list #entriesContainer::-webkit-scrollbar {
   font-size: 16px;
 }
 
-/* ---------- today tab: one fixed screen, native-app feel ---------- */
-main.today-active {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding-bottom: 0;
-}
-main.today-active > .tab-panel[data-panel="today"] {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
+/* ---------- today tab spacing ---------- */
 main.today-active .shift-widget {
-  flex: 0 0 auto;
   margin-bottom: 12px;
   padding: 16px;
   gap: 10px;
 }
 main.today-active .shift-widget.idle .shift-btn {
   padding: 16px;
-}
-/* the summary area fills the remaining height; it only scrolls internally
-   on very small screens or when the payslip comparison is expanded */
-.today-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-  scrollbar-width: none;
-}
-.today-body::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
 }
 main.today-active .ledger-card {
   padding: 14px 16px 12px;
@@ -2421,21 +2340,18 @@ html {
 }
 
 /* Every scroller: momentum, contained (no chaining into the page), no scrollbar */
-.today-body,
-main.shifts-active .entries-list #entriesContainer,
+.app-scroll,
 .settings-drawer,
 .entry-editor,
-.auth-screen,
-main {
+.auth-screen {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
   scrollbar-width: none;
 }
-.today-body::-webkit-scrollbar,
+.app-scroll::-webkit-scrollbar,
 .settings-drawer::-webkit-scrollbar,
 .entry-editor::-webkit-scrollbar,
-.auth-screen::-webkit-scrollbar,
-main::-webkit-scrollbar {
+.auth-screen::-webkit-scrollbar {
   display: none;
   width: 0;
   height: 0;
@@ -3138,7 +3054,6 @@ main.month-loading #entriesContainer {
   /* The home-indicator inset is counted once, never added to an arbitrary gap. */
   --nav-bottom: max(8px, var(--nav-safe-bottom));
   --nav-clearance: calc(var(--nav-height) + var(--nav-bottom) + 12px);
-  --nav-content-pad: 12px;
   --viewport-top: 0px;
   --viewport-bottom: 0px;
 }
@@ -3173,13 +3088,6 @@ button:focus-visible,
 summary:focus-visible {
   outline: 3px solid var(--brass-bright);
   outline-offset: 3px;
-}
-.today-body,
-main.shifts-active .entries-list #entriesContainer {
-  padding-bottom: var(--nav-content-pad);
-}
-main:not(.today-active):not(.shifts-active) {
-  padding-bottom: var(--nav-content-pad);
 }
 .brand-mark {
   box-shadow: none;
@@ -3224,8 +3132,8 @@ main:not(.today-active):not(.shifts-active) {
   background: var(--brass);
   animation: livePulse 1.6s ease-out infinite;
 }
-/* The pill is a normal non-shrinking flex child. The app's content ends above
-   it, so no positioned layer, duplicated clearance or viewport guess is needed. */
+/* Only the pill floats over the full-height scroll surface. No footer row,
+   full-width background or viewport-size guess is needed. */
 html[data-theme="light"] {
   --nav-glass: rgba(255, 255, 255, 0.86);
   --nav-rim: rgba(255, 255, 255, 0.96);
@@ -3245,12 +3153,12 @@ html[data-accent="teal"] { --nav-selection: rgba(43, 138, 134, 0.19); }
   --idx: 0;
   --nav-padding: 4px;
   --nav-gap: 4px;
-  position: relative;
-  flex: 0 0 var(--nav-height);
-  align-self: center;
+  position: absolute;
+  inset-inline: 0;
+  bottom: var(--nav-bottom);
   width: min(340px, calc(100% - max(18px, env(safe-area-inset-left, 0px)) - max(18px, env(safe-area-inset-right, 0px))));
   height: var(--nav-height);
-  margin: 0 auto var(--nav-bottom);
+  margin: 0 auto;
   display: flex;
   gap: var(--nav-gap);
   padding: var(--nav-padding);
@@ -3886,11 +3794,6 @@ html.keyboard-open .settings-drawer { max-height: calc(100% - 12px); }
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-}
-.today-body,
-main.shifts-active .entries-list #entriesContainer,
-main:not(.today-active):not(.shifts-active) {
-  scroll-padding-bottom: var(--nav-content-pad);
 }
 #layoutDiagnosticOutput {
   direction: ltr;

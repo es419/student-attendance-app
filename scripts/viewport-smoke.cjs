@@ -34,9 +34,9 @@ const server=http.createServer((req,res)=>{
           await page.locator('[data-tab="'+tab+'"]').click();
           const g=await page.evaluate(()=>{
             const app=document.getElementById('appRoot'),nav=document.querySelector('.bottom-nav');
-            const a=app.getBoundingClientRect(),r=nav.getBoundingClientRect(),m=document.querySelector('main').getBoundingClientRect(),p=document.getElementById('viewportProbe').getBoundingClientRect();
+            const a=app.getBoundingClientRect(),r=nav.getBoundingClientRect(),m=document.getElementById('appScroll').getBoundingClientRect(),p=document.getElementById('viewportProbe').getBoundingClientRect();
             const x=(r.left+r.right)/2;
-            return {appBottom:a.bottom,navTop:r.top,navBottom:r.bottom,h:r.height,w:r.width,mainBottom:m.bottom,fixedBottom:p.bottom,
+            return {appBottom:a.bottom,navTop:r.top,navBottom:r.bottom,h:r.height,w:r.width,scrollBottom:m.bottom,fixedBottom:p.bottom,
               safeGap:a.bottom-r.bottom,transform:getComputedStyle(app).transform,
               hit:[r.top+2,r.bottom-2].every(y=>nav.contains(document.elementFromPoint(x,y))),
               selected:nav.querySelector('.active')?.dataset.tab};
@@ -44,7 +44,7 @@ const server=http.createServer((req,res)=>{
           assert.ok(g.appBottom<=g.fixedBottom+1,'app never extends beyond fixed viewport');
           assert.ok(g.safeGap>=7&&g.navBottom<=g.appBottom,'entire pill inside app');
           assert.ok(g.h>=58&&g.h<=62&&g.w<=341,'compact dimensions');
-          assert.ok(g.mainBottom<=g.navTop+1,'nav is a separate row');
+          assert.ok(Math.abs(g.scrollBottom-g.appBottom)<=1&&g.scrollBottom>g.navBottom,'scroll surface fills app behind floating pill');
           assert.ok(g.hit,'both edges of pill can be hit-tested');
           assert.equal(g.transform,'none');assert.equal(g.selected,tab);
         }

@@ -1254,13 +1254,13 @@ const dataFingerprint = () => JSON.stringify([settings, monthData, payslipActual
 
 // Each tab remembers where it was scrolled to, like a native tab bar does.
 const tabScroll = { today: 0, shifts: 0, insights: 0 };
-const tabScroller = tab => document.querySelector(tab === 'today' ? '.today-body' : tab === 'insights' ? '#mainContent' : '#entriesContainer');
+const tabScroller = () => document.getElementById('appScroll');
 function saveTabScroll(tab = activeTab){
-  const el = tabScroller(tab);
-  if(el && el.offsetParent !== null) tabScroll[tab] = el.scrollTop; // hidden panels report 0
+  const el = tabScroller();
+  if(el && !document.getElementById('appRoot').hidden) tabScroll[tab] = el.scrollTop;
 }
 function restoreTabScroll(tab = activeTab){
-  const el = tabScroller(tab);
+  const el = tabScroller();
   if(el) el.scrollTop = tabScroll[tab] || 0;
 }
 
@@ -1464,7 +1464,8 @@ async function renderInsights(){
   const requestId = ++insightsRequestId;
   const userId = currentUserId;
   const summarySettings = deepClone(settings);
-  box.innerHTML = '<p class="insights-empty">טוען סיכום…</p>';
+  const hadContent = !!box.querySelector(".insight-card");
+  if(!hadContent) box.innerHTML = '<p class="insights-empty">טוען סיכום…</p>';
   let all = {};
   try{ all = await getAllMonthsData(); }
   catch(e){
@@ -1517,6 +1518,7 @@ async function renderInsights(){
       <div class="ledger-stat"><span class="stat-label">יציאה ממוצעת</span><span class="stat-value mono">${clock(avg(outs))}</span></div>
     </section>
     <p class="settings-note">מבוסס על ${rows.length} החודשים האחרונים עם נתונים.</p>`;
+  if(!hadContent && activeTab === "insights" && tabScroller()?.scrollTop === 0) restoreTabScroll("insights");
 }
 
 // Home-screen shortcut / link: ?action=clockin | clockout. Never clocks automatically:
@@ -1636,8 +1638,8 @@ function setupPullToRefresh(){
     sy = null; pull = 0;
     if(busy || !currentUserId || shiftActionBusy || monthChangeBusy || isUserEditing() || ev.touches.length !== 1 || window.scrollY > 0) return;
     if(document.body.classList.contains('settings-open') || document.getElementById('mainContent')?.classList.contains('editor-open')) return;
-    if(ev.target.closest('input,select,textarea,.entry-editor-overlay,.settings-drawer')) return;
-    const scroller = tabScroller(activeTab);
+    if(!ev.target.closest('#appScroll') || ev.target.closest('input,select,textarea,.entry-editor-overlay,.settings-drawer')) return;
+    const scroller = tabScroller();
     if(scroller && scroller.scrollTop > 0) return;
     sy = ev.touches[0].clientY; pull = 0;
   }, { passive:true });

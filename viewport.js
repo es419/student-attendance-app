@@ -63,7 +63,7 @@
       sync();
       function rect(selector){const el=doc.querySelector(selector);if(!el)return null;const r=el.getBoundingClientRect();return {top:Math.round(r.top),bottom:Math.round(r.bottom),height:Math.round(r.height),width:Math.round(r.width)};}
       const nav=doc.querySelector('.bottom-nav'),app=doc.getElementById('appRoot');
-      return {build:win.AttendanceRelease?.build,statusBarMeta:doc.querySelector('meta[name=apple-mobile-web-app-status-bar-style]')?.content||'native default (HTML)',viewport:latest,app:rect('#appRoot'),nav:rect('.bottom-nav'),
+      return {build:win.AttendanceRelease?.build,statusBarMeta:doc.querySelector('meta[name=apple-mobile-web-app-status-bar-style]')?.content||'native default (HTML)',viewport:latest,app:rect('#appRoot'),scroll:rect('#appScroll'),header:rect('.topbar'),nav:rect('.bottom-nav'),
         appOverflow:app?win.getComputedStyle(app).overflow:null,navPosition:nav?win.getComputedStyle(nav).position:null,
         navFullyVisible:nav?(()=>{const r=nav.getBoundingClientRect();const x=r.left+r.width/2;return [r.top+2,r.bottom-2].every(y=>{const e=doc.elementFromPoint(x,y);return e&&nav.contains(e);});})():false};
     }

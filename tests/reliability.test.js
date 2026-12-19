@@ -80,9 +80,9 @@ test('failed session save never writes a fake shift to the initial cache', async
   assert.equal(await h.c.saveActiveSession(),false); assert.equal(h.cache.length,0);
 });
 function insights(getAll) {
-  const box={innerHTML:'',isConnected:true};
+  const box={innerHTML:'',isConnected:true,querySelector:selector=>selector==='.insight-card'&&box.innerHTML.includes('class="insight-card"')?{}:null};
   const settings={hourlyRate:40,regularHours:8,sickDayHours:8,ot125Hours:2,monthlyCap:120,freeBreakMinutes:40,deductions:[],additions:[]};
-  const c=vm.createContext({ currentUserId:'owner', document:{getElementById:id=>id==='insightsBody'?box:null},
+  const c=vm.createContext({ currentUserId:'owner', activeTab:'insights', tabScroller:()=>({scrollTop:0}), restoreTabScroll(){}, document:{getElementById:id=>id==='insightsBody'?box:null},
     getAllMonthsData:getAll, settings, deepClone:clone, AttendanceCalc:C, AttendanceRecords:require('../records.js'), deepClone:clone, monthKey:mk,
     HE_MONTHS:Array.from({length:12},(_,i)=>`M${i+1}`), fmtHours:n=>n.toFixed(1), console:quiet });
   vm.runInContext(section('let insightsRequestId =', '// Home-screen shortcut'),c);
