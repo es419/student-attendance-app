@@ -48,9 +48,10 @@ if ('serviceWorker' in navigator) {
 </script>
 <link rel="dns-prefetch" href="//ojzemdselyxxscbbvssm.supabase.co">
 <link rel="preconnect" href="https://ojzemdselyxxscbbvssm.supabase.co" crossorigin>
-<link rel="stylesheet" href="styles.css?v=2.0.5-b31">
+<link rel="stylesheet" href="styles.css?v=2.0.6-b32">
 </head>
 <body>
+<div id="viewportProbe" aria-hidden="true"></div>
 <div class="initial-splash" id="initialSplash" aria-live="polite">
   <div class="splash-inner">
     <img class="splash-logo" src="icon-192.png" alt="">
@@ -199,7 +200,7 @@ if ('serviceWorker' in navigator) {
 
     <details class="set-group"><summary>אודות ועדכונים</summary>
       <div class="about-app"><img src="icon-192.png" alt="" width="64" height="64"><h3>נוכחות+</h3><p data-app-version></p></div>
-      <button type="button" id="whatsNewBtn">מה חדש בגרסה</button><button type="button" id="checkUpdatesBtn">בדיקת עדכונים</button><p id="updateStatus" class="settings-note" role="status"></p>
+      <button type="button" id="whatsNewBtn">מה חדש בגרסה</button><button type="button" id="checkUpdatesBtn">בדיקת עדכונים</button><button type="button" id="layoutDiagnosticBtn">אבחון תצוגה</button><pre id="layoutDiagnosticOutput" hidden></pre><p id="updateStatus" class="settings-note" role="status"></p>
     </details>
     </div>
     <div class="settings-save"><button id="saveSettings" type="button">שמור הגדרות</button></div>
@@ -215,12 +216,13 @@ if ('serviceWorker' in navigator) {
 <script src="vendor/supabase.js"></script>
 <script src="calc.js?v=attendance-calc-v10"></script>
 <script src="planner.js?v=2"></script>
-<script src="planner-ui.js?v=2.0.5-b31"></script>
-<script src="release.js?v=2.0.5-b31"></script>
-<script src="records.js?v=2.0.5-b31"></script>
-<script src="report.js?v=2.0.5-b31"></script>
-<script src="enhancements.js?v=2.0.5-b31"></script>
-<script src="updates.js?v=2.0.5-b31"></script>
-<script src="app.js?v=2.0.5-b31"></script>
+<script src="planner-ui.js?v=2.0.6-b32"></script>
+<script src="release.js?v=2.0.6-b32"></script>
+<script src="records.js?v=2.0.6-b32"></script>
+<script src="report.js?v=2.0.6-b32"></script>
+<script src="enhancements.js?v=2.0.6-b32"></script>
+<script src="updates.js?v=2.0.6-b32"></script>
+<script src="viewport.js?v=2.0.6-b32"></script>
+<script src="app.js?v=2.0.6-b32"></script>
 </body>
 </html>

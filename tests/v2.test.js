@@ -41,7 +41,7 @@ test('release metadata, package and generated assets are consistent',()=>{
   cp.execFileSync(process.execPath,['scripts/release.cjs','--check'],{cwd:require('node:path').resolve(__dirname,'..')});
   const r=require('../release.json'),p=require('../package.json');assert.equal(p.version,r.version);
   const html=fs.readFileSync(require.resolve('../index.html'),'utf8'),sw=fs.readFileSync(require.resolve('../sw.js'),'utf8');
-  for(const f of ['styles.css','enhancements.js','records.js','report.js','updates.js','release.js']){assert.ok(html.includes(`${f}?v=${r.version}-b${r.build}`));assert.ok(sw.includes(`${f}?v=${r.version}-b${r.build}`));}
+  for(const f of ['styles.css','enhancements.js','records.js','report.js','updates.js','release.js','viewport.js']){assert.ok(html.includes(`${f}?v=${r.version}-b${r.build}`));assert.ok(sw.includes(`${f}?v=${r.version}-b${r.build}`));}
 });
 function updater({safe=true,controlled=true}={}){
   const elements={},listeners={};let posts=0,reloads=0,updateError=false;

@@ -1265,11 +1265,6 @@ function restoreTabScroll(tab = activeTab){
 }
 
 function render(){
-  if(transitionNext && document.startViewTransition && !reducedMotion()){
-    transitionNext = false;
-    document.startViewTransition(() => renderNow());
-    return;
-  }
   transitionNext = false;
   renderNow();
 }
@@ -1278,6 +1273,7 @@ function renderNow(){
   const main = $('#mainContent');
   saveTabScroll();
   main.classList.remove('editor-open');
+  document.getElementById('entryEditorOverlay')?.remove();
   const calc = computeMonth();
   const capPct = Math.min(100, (calc.rawTotal / settings.monthlyCap) * 100);
   const overPct = calc.capExceeded ? 100 - (settings.monthlyCap/calc.rawTotal*100) : 0;
@@ -1395,6 +1391,8 @@ function renderNow(){
     </div>
   `;
 
+  const editor = main.querySelector('#entryEditorOverlay');
+  if(editor) document.getElementById('appRoot').appendChild(editor);
   document.querySelector('.bottom-nav')?.setAttribute('data-active', activeTab);
   document.querySelectorAll('[data-tab]').forEach(btn => {
     btn.onclick = () => switchTab(btn.dataset.tab);
@@ -2332,28 +2330,7 @@ $('#resetData').addEventListener('click', async () => {
   showToast('הנתונים אופסו');
 });
 
-// ---- on-screen keyboard ----
-// iOS keeps the layout viewport full height when the keyboard opens, so fixed UI ends
-// up hidden behind it. Follow the visual viewport instead, like a native screen does.
-if(window.visualViewport){
-  const vv = window.visualViewport;
-  const root = document.documentElement;
-  const syncViewport = () => {
-    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
-    if(typing && window.innerHeight - vv.height > 120){ // keyboard is open
-      root.style.setProperty('--app-h', `${vv.height}px`);
-      root.style.setProperty('--app-top', `${vv.offsetTop}px`);
-      root.classList.add('keyboard-open');
-    }else{
-      root.style.removeProperty('--app-h');
-      root.style.removeProperty('--app-top');
-      root.classList.remove('keyboard-open');
-    }
-  };
-  vv.addEventListener('resize', syncViewport);
-  vv.addEventListener('scroll', syncViewport);
-  document.addEventListener('focusout', () => setTimeout(syncViewport, 250));
-}
+// Viewport and keyboard geometry are owned by viewport.js.
 
 // ---- auth + startup ----
 let authMode = 'signin'; // 'signin' | 'signup'
@@ -2381,9 +2358,6 @@ function revealApp(){
   $('#authScreen').style.display = 'none';
   const app = $('#appRoot');
   app.hidden = false;
-  app.classList.remove('app-enter');
-  void app.offsetWidth;
-  app.classList.add('app-enter');
 }
 
 function showAuthScreen(){

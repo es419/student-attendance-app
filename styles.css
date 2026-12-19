@@ -108,22 +108,12 @@ button {
   font-family: var(--font);
   font-feature-settings: "tnum";
 }
-.app {
-  background: var(--bg);
-  opacity: 1;
-  transform: translateZ(0);
-}
-.app.app-enter {
-  animation: appReveal 0.38s cubic-bezier(0.2, 0.75, 0.25, 1) both;
-}
 /* ---------- topbar ---------- */
 /* ---------- single data-loading overlay ---------- */
 .initial-splash {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  min-height: 100vh;
-  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -135,7 +125,6 @@ button {
   transition:
     opacity 0.2s ease,
     visibility 0s linear 0.2s;
-  will-change: opacity;
 }
 .initial-splash.leaving {
   opacity: 0;
@@ -147,7 +136,6 @@ button {
   align-items: center;
   justify-content: center;
   gap: 13px;
-  transform: translateZ(0);
   animation: splashEnter 0.28s cubic-bezier(0.2, 0.78, 0.22, 1) both;
 }
 .splash-title {
@@ -290,19 +278,6 @@ button {
   backdrop-filter: none;
   box-shadow: none;
   isolation: isolate;
-  transform: translateZ(0);
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
-}
-.topbar::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: env(safe-area-inset-top, 0px);
-  background: var(--bg);
-  pointer-events: none;
 }
 .brand {
   display: flex;
@@ -762,9 +737,9 @@ h2 {
   cursor: pointer;
 }
 .entry-editor-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: 1000;
+  z-index: 600;
   display: grid;
   justify-items: center;
   background: rgba(3, 8, 16, 0.66);
@@ -775,7 +750,7 @@ h2 {
 }
 .entry-editor {
   box-sizing: border-box;
-  max-height: min(86dvh, 760px);
+  max-height: min(86%, 760px);
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -1042,7 +1017,7 @@ h2 {
 
 /* ---------- settings bottom sheet ---------- */
 .settings-drawer {
-  position: fixed;
+  position: absolute;
   top: auto;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1055,9 +1030,6 @@ h2 {
   touch-action: pan-y;
   box-shadow: 0 -18px 50px rgba(0, 0, 0, 0.22);
   visibility: hidden;
-  will-change: transform;
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
 }
 .settings-drawer.open {
   visibility: visible;
@@ -1210,7 +1182,7 @@ h2 {
   width: 100%;
 }
 .drawer-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, 0.46);
   -webkit-backdrop-filter: blur(5px);
@@ -1226,7 +1198,7 @@ h2 {
   opacity: 0;
 }
 .toast {
-  position: fixed;
+  position: absolute;
   left: 50%;
   transform: translateX(-50%) translateY(10px);
   background: var(--surface-2);
@@ -1254,7 +1226,6 @@ h2 {
   animation:
     splashLogoIntro 0.62s cubic-bezier(0.2, 0.8, 0.2, 1) both,
     splashLogoBreathe 2.4s 0.75s ease-in-out infinite;
-  transform: translateZ(0);
 }
 @keyframes splashEnter {
   from {
@@ -1294,14 +1265,6 @@ h2 {
   50% {
     opacity: 1;
     transform: scale(1);
-  }
-}
-@keyframes appReveal {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
   }
 }
 @keyframes fadeInUp {
@@ -1413,14 +1376,6 @@ main,
 .settings-drawer {
   min-width: 0;
   max-width: 100%;
-}
-.app {
-  overflow-x: clip;
-}
-@supports not (overflow: clip) {
-  .app {
-    overflow-x: hidden;
-  }
 }
 
 /* Form controls should always size to their container — Safari's date/time
@@ -1653,15 +1608,6 @@ body {
   height: 100%;
   min-height: 0;
 }
-.app {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  overflow: hidden;
-}
-.app[hidden] {
-  display: none !important;
-}
 .topbar {
   flex: 0 0 auto;
   display: grid;
@@ -1836,10 +1782,7 @@ main.shifts-active {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-}
-main.shifts-active > .tab-bar {
-  flex: 0 0 auto;
+  padding-bottom: 0;
 }
 main.shifts-active > .tab-panel[data-panel="shifts"] {
   flex: 1 1 auto;
@@ -1875,8 +1818,6 @@ main.shifts-active .entries-list #entriesContainer {
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
   scrollbar-width: none;
-  /* room so the last row is not glued to the screen edge */
-  padding-bottom: 4px;
 }
 main.shifts-active .entries-list #entriesContainer::-webkit-scrollbar {
   display: none;
@@ -1989,11 +1930,7 @@ main.today-active {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-}
-main.today-active > .tab-bar {
-  flex: 0 0 auto;
-  margin-bottom: 12px;
+  padding-bottom: 0;
 }
 main.today-active > .tab-panel[data-panel="today"] {
   flex: 1 1 auto;
@@ -2097,24 +2034,6 @@ main.today-active .sick-note {
 }
 .payslip-card > summary h2 {
   margin: 0;
-}
-.app {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: auto;
-  min-height: 0;
-  margin: 0 auto;
-}
-main.today-active,
-main.shifts-active {
-  padding-bottom: 0;
-}
-.today-body,
-main.shifts-active .entries-list #entriesContainer {
-  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
 }
 
 /* ---------- entry editor: date/time values (consolidated) ---------- */
@@ -2537,18 +2456,6 @@ main.shifts-active .entries-list #entriesContainer {
   touch-action: pan-y;
 }
 
-/* Keyboard open: shrink the app to the visible area so nothing hides behind it */
-html.keyboard-open .app {
-  top: var(--app-top, 0px);
-  bottom: auto;
-  height: var(--app-h, 100%);
-}
-html.keyboard-open .entry-editor {
-  max-height: calc(var(--app-h, 100dvh) - 36px);
-}
-html.keyboard-open .settings-drawer {
-  max-height: calc(var(--app-h, 100dvh) - 12px);
-}
 
 /* Work planning lives in Settings; the Today ledger contains recorded hours only. */
 .plan-note {
@@ -2798,7 +2705,11 @@ html[data-theme="light"] .insight-card {
 }
 
 .tab-panel.enter {
-  animation: fadeInUp 0.28s var(--ease-out);
+  animation: panelFade 0.2s ease-out;
+}
+@keyframes panelFade {
+  from { opacity: 0.75; }
+  to { opacity: 1; }
 }
 
 /* editor sheet, view transitions */
@@ -2807,10 +2718,6 @@ html[data-theme="light"] .insight-card {
 }
 .entry-editor-overlay:not([hidden]) .entry-editor {
   animation: sheetUp 0.34s var(--ease-out);
-}
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.2s;
 }
 
 /* one-shot entrances */
@@ -3042,7 +2949,7 @@ code {
 .entry-editor {
   width: min(100%, 560px);
   border-bottom: 0;
-  max-height: min(90dvh, 780px);
+  max-height: min(90%, 780px);
   padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
 }
 .sheet-handle {
@@ -3113,7 +3020,7 @@ code {
 
 /* pull to refresh + busy bar */
 .ptr {
-  position: fixed;
+  position: absolute;
   left: 50%;
   top: calc(env(safe-area-inset-top, 0px) + 70px);
   width: 36px;
@@ -3155,7 +3062,7 @@ code {
   }
 }
 .top-progress {
-  position: fixed;
+  position: absolute;
   top: env(safe-area-inset-top, 0px);
   left: 0;
   right: 0;
@@ -3231,7 +3138,9 @@ main.month-loading #entriesContainer {
   /* The home-indicator inset is counted once, never added to an arbitrary gap. */
   --nav-bottom: max(8px, var(--nav-safe-bottom));
   --nav-clearance: calc(var(--nav-height) + var(--nav-bottom) + 12px);
-  --nav-content-pad: var(--nav-clearance);
+  --nav-content-pad: 12px;
+  --viewport-top: 0px;
+  --viewport-bottom: 0px;
 }
 html[data-theme="dark"] {
   --bg: #0b121b;
@@ -3264,10 +3173,6 @@ button:focus-visible,
 summary:focus-visible {
   outline: 3px solid var(--brass-bright);
   outline-offset: 3px;
-}
-.app {
-  padding-bottom: 0;
-  max-width: 560px;
 }
 .today-body,
 main.shifts-active .entries-list #entriesContainer {
@@ -3319,8 +3224,8 @@ main:not(.today-active):not(.shifts-active) {
   background: var(--brass);
   animation: livePulse 1.6s ease-out infinite;
 }
-/* Compact floating navigation anchored to the viewport-sized app shell.
-   All three scroll containers reserve its footprint. */
+/* The pill is a normal non-shrinking flex child. The app's content ends above
+   it, so no positioned layer, duplicated clearance or viewport guess is needed. */
 html[data-theme="light"] {
   --nav-glass: rgba(255, 255, 255, 0.86);
   --nav-rim: rgba(255, 255, 255, 0.96);
@@ -3340,14 +3245,12 @@ html[data-accent="teal"] { --nav-selection: rgba(43, 138, 134, 0.19); }
   --idx: 0;
   --nav-padding: 4px;
   --nav-gap: 4px;
-  position: absolute;
-  left: max(18px, env(safe-area-inset-left, 0px));
-  right: max(18px, env(safe-area-inset-right, 0px));
-  bottom: var(--nav-bottom);
-  width: auto;
-  max-width: 340px;
+  position: relative;
+  flex: 0 0 var(--nav-height);
+  align-self: center;
+  width: min(340px, calc(100% - max(18px, env(safe-area-inset-left, 0px)) - max(18px, env(safe-area-inset-right, 0px))));
   height: var(--nav-height);
-  margin: 0 auto;
+  margin: 0 auto var(--nav-bottom);
   display: flex;
   gap: var(--nav-gap);
   padding: var(--nav-padding);
@@ -3735,7 +3638,7 @@ html[data-accent="teal"] { --nav-selection: rgba(43, 138, 134, 0.19); }
   background: var(--surface);
   color: var(--ink);
   width: min(100%, 560px);
-  max-height: 88dvh;
+  max-height: 88%;
   overflow: auto;
   border-radius: 26px 26px 0 0;
   padding: 18px 18px calc(20px + env(safe-area-inset-bottom, 0px));
@@ -3806,7 +3709,7 @@ html[data-accent="teal"] { --nav-selection: rgba(43, 138, 134, 0.19); }
 }
 .update-banner {
   position: fixed;
-  bottom: var(--nav-clearance);
+  bottom: calc(var(--viewport-bottom) + var(--nav-clearance));
   left: 50%;
   transform: translateX(-50%);
   z-index: 650;
@@ -3944,54 +3847,59 @@ html[data-accent="teal"] { --nav-selection: rgba(43, 138, 134, 0.19); }
   }
 }
 
-/* ---------- app geometry (single source of truth) ----------
-   Explicit viewport height avoids inheriting a shortened fixed-position
-   containing box. In a home-screen PWA the browser chrome is absent. */
+/* ---------- app geometry: one owner, one fixed viewport ---------- */
+#viewportProbe {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
 .app {
   position: fixed;
-  inset: 0 0 auto;
-  height: 100vh;
-  height: 100dvh;
+  inset: var(--viewport-top) 0 var(--viewport-bottom);
+  width: 100%;
+  max-width: 560px;
+  min-height: 0;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
+  background: var(--bg);
+  overflow: visible;
 }
+.app[hidden] { display: none !important; }
+.app > .pro-overlay { position: absolute; }
+/* The release sheet is outside the authenticated app. Follow the same bounds. */
+body > .pro-overlay { inset: var(--viewport-top) 0 var(--viewport-bottom); }
+html.keyboard-open {
+  --nav-clearance: 12px;
+}
+html.keyboard-open .bottom-nav.tab-bar { display: none; }
+html.keyboard-open .entry-editor { max-height: calc(100% - 24px); }
+html.keyboard-open .settings-drawer { max-height: calc(100% - 12px); }
+/* Avoid WebKit nested compositing artifacts on real iOS. The app shell is
+   untransformed; its navigation and backdrop use simple solid surfaces. */
 @supports (-webkit-touch-callout: none) {
-  /* iOS WebKit can show colored compositing tiles when a blurred layer
-     overlaps a transformed, fixed app shell. Use a tinted surface instead. */
-  .bottom-nav.tab-bar {
-    background: var(--surface-2);
+  .bottom-nav.tab-bar { background: var(--surface-2); }
+  .bottom-nav.tab-bar, .drawer-overlay {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  @media (display-mode: standalone) {
-    :root {
-      /* Keep clearance above the home indicator without duplicating a
-         reported bottom inset in the full-screen standalone viewport. */
-      --nav-bottom: max(8px, min(26px, var(--nav-safe-bottom)));
-    }
-    .app {
-      height: 100vh;
-      height: 100lvh;
-    }
-  }
 }
-/* Keyboard geometry always wins over the standalone full-height rule. */
-html.keyboard-open .app {
-  top: var(--app-top, 0px);
-  bottom: auto;
-  height: var(--app-h, 100%);
-}
-html.keyboard-open {
-  --nav-clearance: 12px;
-  --nav-content-pad: 16px;
-}
-html.keyboard-open .bottom-nav.tab-bar {
-  display: none;
-}
-/* Keep keyboard-focused controls above the floating bar when it is visible. */
 .today-body,
 main.shifts-active .entries-list #entriesContainer,
 main:not(.today-active):not(.shifts-active) {
   scroll-padding-bottom: var(--nav-content-pad);
+}
+#layoutDiagnosticOutput {
+  direction: ltr;
+  text-align: left;
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: 10px;
+  user-select: text;
+  -webkit-user-select: text;
 }
