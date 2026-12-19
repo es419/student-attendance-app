@@ -457,29 +457,6 @@ main {
   opacity: 0.85;
 }
 
-/* ---------- tabs ---------- */
-.tab-bar {
-  display: flex;
-  gap: 4px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  padding: 4px;
-  margin-bottom: 16px;
-}
-.tab-btn {
-  flex: 1;
-  background: none;
-  border: none;
-  color: var(--ink-dim);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 9px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-family: var(--font);
-}
-
 .month-select {
   display: flex;
   align-items: center;
@@ -2820,37 +2797,6 @@ html[data-theme="light"] .insight-card {
   color: var(--ink-dim);
 }
 
-/* tabs: sliding indicator */
-.tab-bar {
-  position: relative;
-  --idx: 0;
-}
-.tab-bar[data-active="shifts"] {
-  --idx: 1;
-}
-.tab-bar[data-active="insights"] {
-  --idx: 2;
-}
-.tab-bar::before {
-  content: "";
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  inset-inline-start: 4px;
-  width: calc((100% - 8px - 8px) / 3);
-  border-radius: 8px;
-  background: var(--brass);
-  transform: translateX(calc(var(--idx) * (-100% - 4px)));
-  transition: transform 0.3s var(--ease-out);
-}
-.tab-btn {
-  position: relative;
-  z-index: 1;
-}
-.tab-btn.active {
-  background: transparent;
-  color: #17130a;
-}
 .tab-panel.enter {
   animation: fadeInUp 0.28s var(--ease-out);
 }
@@ -3280,8 +3226,12 @@ main.month-loading #entriesContainer {
 }
 :root {
   --radius: 14px;
-  --nav-clearance: calc(64px + env(safe-area-inset-bottom, 0px));
-  --nav-content-pad: 16px;
+  --nav-height: 72px;
+  --nav-safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* The home-indicator inset is counted once, never added to an arbitrary gap. */
+  --nav-bottom: max(12px, var(--nav-safe-bottom));
+  --nav-clearance: calc(var(--nav-height) + var(--nav-bottom) + 12px);
+  --nav-content-pad: var(--nav-clearance);
 }
 html[data-theme="dark"] {
   --bg: #0b121b;
@@ -3369,61 +3319,109 @@ main:not(.today-active):not(.shifts-active) {
   background: var(--brass);
   animation: livePulse 1.6s ease-out infinite;
 }
-/* Docked bottom navigation: the last flex child of .app, full width, no positioning maths.
-   Its background matches the page, so any dead strip iOS leaves below it is invisible. */
+/* Floating navigation is anchored to the existing viewport-sized app shell.
+   All three scroll containers reserve its footprint; no measured viewport offset. */
+html[data-theme="light"] {
+  --nav-glass: rgba(255, 255, 255, 0.86);
+  --nav-rim: rgba(255, 255, 255, 0.96);
+  --nav-shadow: 0 9px 28px rgba(23, 38, 54, 0.16), 0 2px 6px rgba(23, 38, 54, 0.06);
+  --nav-selection: rgba(184, 147, 90, 0.15);
+}
+html[data-theme="dark"] {
+  --nav-glass: rgba(25, 37, 51, 0.86);
+  --nav-rim: rgba(255, 255, 255, 0.13);
+  --nav-shadow: 0 10px 30px rgba(0, 0, 0, 0.36), 0 2px 6px rgba(0, 0, 0, 0.16);
+  --nav-selection: rgba(212, 172, 114, 0.16);
+}
+html[data-accent="copper"] { --nav-selection: rgba(193, 127, 90, 0.19); }
+html[data-accent="teal"] { --nav-selection: rgba(43, 138, 134, 0.19); }
+
 .bottom-nav.tab-bar {
-  position: relative;
-  flex: 0 0 auto;
+  --idx: 0;
+  --nav-padding: 5px;
+  --nav-gap: 4px;
+  position: absolute;
+  left: max(14px, env(safe-area-inset-left, 0px));
+  right: max(14px, env(safe-area-inset-right, 0px));
+  bottom: var(--nav-bottom);
+  width: auto;
+  max-width: 420px;
+  height: var(--nav-height);
+  margin: 0 auto;
   display: flex;
-  gap: 0;
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: 2px 8px max(6px, calc(env(safe-area-inset-bottom, 0px) - 10px));
-  border: 0;
-  border-top: 1px solid var(--border);
-  border-radius: 0;
-  background: var(--bg);
-  box-shadow: none;
+  gap: var(--nav-gap);
+  padding: var(--nav-padding);
+  border: 1px solid var(--nav-rim);
+  border-radius: 999px;
+  /* Solid fallback for browsers without backdrop filtering. */
+  background: var(--surface);
+  box-shadow: var(--nav-shadow);
   z-index: 30;
 }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bottom-nav.tab-bar {
+    background: var(--nav-glass);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    backdrop-filter: blur(22px) saturate(150%);
+  }
+}
+.bottom-nav[data-active="shifts"] { --idx: 1; }
+.bottom-nav[data-active="insights"] { --idx: 2; }
 .bottom-nav.tab-bar::before {
-  display: none;
+  content: "";
+  position: absolute;
+  inset-block: var(--nav-padding);
+  inset-inline-start: var(--nav-padding);
+  width: calc((100% - 2 * var(--nav-padding) - 2 * var(--nav-gap)) / 3);
+  border-radius: 999px;
+  background: var(--nav-selection);
+  transform: translateX(calc(var(--idx) * (-100% - var(--nav-gap))));
+  transition: transform 0.34s cubic-bezier(0.22, 0.8, 0.24, 1);
+  pointer-events: none;
 }
 .bottom-nav .tab-btn {
+  position: relative;
+  z-index: 1;
   display: flex;
-  flex: 1;
+  flex: 1 1 0;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
-  min-height: 46px;
-  padding: 4px 6px;
+  min-height: 44px;
+  padding: 4px 2px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 999px;
   background: transparent;
   color: var(--ink-dim);
-  font-size: 10.5px;
-  font-weight: 500;
-  transition: color 0.2s ease;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: color 0.2s ease, transform 0.18s ease;
 }
 .bottom-nav .tab-btn svg {
-  width: 21px;
-  height: 21px;
+  width: 23px;
+  height: 23px;
+  flex: none;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+  transition: transform 0.24s ease;
 }
 .bottom-nav .tab-btn.active {
   color: var(--accent-text);
-  background: transparent;
   font-weight: 700;
 }
+.bottom-nav .tab-btn.active svg {
+  transform: translateY(-1px);
+  stroke-width: 2.15;
+}
 .bottom-nav .tab-btn:active {
-  opacity: 0.7;
+  transform: scale(0.94);
 }
 .bottom-nav .tab-btn:focus-visible {
   outline: 2px solid var(--brass-bright);
@@ -3947,8 +3945,8 @@ main:not(.today-active):not(.shifts-active) {
 }
 
 /* ---------- app geometry (single source of truth) ----------
-   .app fills the real viewport; the nav is its last flex child, so it can never drift
-   from the bottom edge. Keep these rules last. */
+   The shell fills the viewport; the pill is positioned inside it, not against
+   a JavaScript-computed screen height. Keep the keyboard override intact. */
 .app {
   position: fixed;
   inset: 0;
@@ -3957,6 +3955,16 @@ main:not(.today-active):not(.shifts-active) {
   display: flex;
   flex-direction: column;
 }
+html.keyboard-open {
+  --nav-clearance: 12px;
+  --nav-content-pad: 16px;
+}
 html.keyboard-open .bottom-nav.tab-bar {
   display: none;
+}
+/* Keep keyboard-focused controls above the floating bar when it is visible. */
+.today-body,
+main.shifts-active .entries-list #entriesContainer,
+main:not(.today-active):not(.shifts-active) {
+  scroll-padding-bottom: var(--nav-content-pad);
 }

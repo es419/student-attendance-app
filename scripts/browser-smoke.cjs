@@ -22,8 +22,44 @@ await page.screenshot({path:path.join(outputDir,'v2-shifts.png')});
 await page.locator('#settingsToggle').click();await page.locator('#settingsDrawer .set-group summary').filter({hasText:'מראה ותצוגה'}).click();await page.locator('#setHoursFormat').selectOption('clock');await page.locator('#saveSettings').click();await page.locator('#drawerOverlay').waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>settings.hoursFormat),'clock');await page.locator('[data-tab="today"]').click();assert.match(await page.locator('.net-hero-sub').innerText(),/\d+:\d\d/);
 await page.locator('#settingsToggle').click();await page.locator('#settingsDrawer.open').waitFor();await page.screenshot({path:path.join(outputDir,'v2-settings.png')});await page.locator('#settingsClose').click();await page.locator('#drawerOverlay').waitFor({state:'hidden'});
 await page.locator('[data-tab="shifts"]').click();await page.locator('.export-menu summary').click();await page.locator('#exportPdfBtn').click();await page.locator('#reportReady').waitFor({state:'visible'});const download=page.waitForEvent('download');await page.locator('#downloadPdfBtn').click();await (await download).saveAs(path.join(outputDir,'attendance-v2-report.pdf'));assert.ok(fs.readFileSync(path.join(outputDir,'attendance-v2-report.pdf')).subarray(0,8).toString().startsWith('%PDF'));await page.locator('#closeReportReady').click();
-for(const width of [320,390,620]){await page.setViewportSize({width,height:844});for(const theme of ['dark','light']){await page.evaluate(t=>{settings.themeMode=t;applyTheme()},theme);for(const tab of ['today','shifts','insights']){await page.locator('[data-tab="'+tab+'"]').click();await page.waitForTimeout(30);const widths=await page.evaluate(()=>({width:innerWidth,doc:document.documentElement.scrollWidth,main:document.querySelector('main').scrollWidth,client:document.querySelector('main').clientWidth}));console.log('LAYOUT',width,theme,tab,widths);assert.ok(widths.doc<=width+1);assert.ok(widths.main<=widths.client+1);const nav=await page.evaluate(()=>{const el=document.querySelector('.bottom-nav'),r=el.getBoundingClientRect(),style=getComputedStyle(el),p=getComputedStyle(el,'::before'),button=el.querySelector('.tab-btn.active').getBoundingClientRect(),tx=new DOMMatrixReadOnly(p.transform).m41;return {left:r.left,right:r.right,bottom:r.bottom,top:r.top,height:r.height,glass:style.backdropFilter,selectionLeft:r.right-parseFloat(style.borderRightWidth)-parseFloat(p.right)-parseFloat(p.width)+tx,buttonLeft:button.left,selected:el.querySelector('.tab-btn.active').getAttribute('aria-current')}});assert.ok(nav.left>=0&&nav.right<=width+1);assert.ok(Math.abs(844-nav.bottom)<=1);assert.ok(nav.height>=48&&nav.height<=80);assert.equal(nav.selected,'page');if(tab==='shifts'){const clear=await page.evaluate(()=>{const list=document.querySelector('#entriesContainer');list.scrollTop=list.scrollHeight;const last=list.querySelector('.swipe-wrap:last-child');return !last||last.getBoundingClientRect().bottom<=document.querySelector('.bottom-nav').getBoundingClientRect().top-10});assert.ok(clear,'last shift must scroll clear of the floating navigation')}}}}
-await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'no-preference'});await page.locator('[data-tab="today"]').click();await page.waitForTimeout(450);await page.screenshot({path:path.join(outputDir,'pill-navigation-light.png')});await page.evaluate(()=>{settings.themeMode='dark';applyTheme()});await page.screenshot({path:path.join(outputDir,'pill-navigation-dark.png')});await page.emulateMedia({reducedMotion:'reduce'});
+for(const width of [320,390,620]){await page.setViewportSize({width,height:844});for(const theme of ['dark','light']){await page.evaluate(t=>{settings.themeMode=t;applyTheme()},theme);for(const tab of ['today','shifts','insights']){await page.locator('[data-tab="'+tab+'"]').click();await page.waitForTimeout(30);const widths=await page.evaluate(()=>({width:innerWidth,doc:document.documentElement.scrollWidth,main:document.querySelector('main').scrollWidth,client:document.querySelector('main').clientWidth}));console.log('LAYOUT',width,theme,tab,widths);assert.ok(widths.doc<=width+1);assert.ok(widths.main<=widths.client+1);const nav=await page.evaluate(()=>{const el=document.querySelector('.bottom-nav'),r=el.getBoundingClientRect(),style=getComputedStyle(el),p=getComputedStyle(el,'::before'),button=el.querySelector('.tab-btn.active').getBoundingClientRect(),tx=new DOMMatrixReadOnly(p.transform).m41;return {left:r.left,right:r.right,bottom:r.bottom,top:r.top,height:r.height,glass:style.backdropFilter,selectionLeft:r.right-parseFloat(style.borderRightWidth)-parseFloat(p.right)-parseFloat(p.width)+tx,buttonLeft:button.left,selected:el.querySelector('.tab-btn.active').getAttribute('aria-current')}});assert.ok(nav.left>=12&&nav.right<=width-12);assert.ok(844-nav.bottom>=10);assert.ok(nav.height>=64&&nav.height<=80);assert.ok(nav.glass.includes('blur'));assert.ok(Math.abs(nav.selectionLeft-nav.buttonLeft)<2);assert.equal(nav.selected,'page');if(tab==='shifts'){const clear=await page.evaluate(()=>{const list=document.querySelector('#entriesContainer');list.scrollTop=list.scrollHeight;const last=list.querySelector('.swipe-wrap:last-child');return !last||last.getBoundingClientRect().bottom<=document.querySelector('.bottom-nav').getBoundingClientRect().top-10});assert.ok(clear,'last shift must scroll clear of the floating navigation')}}}}
+await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'no-preference'});await page.locator('[data-tab="today"]').click();await page.waitForTimeout(450);const before=await page.locator('.bottom-nav').evaluate(el=>getComputedStyle(el,'::before').transform);await page.locator('[data-tab="shifts"]').click();await page.waitForTimeout(80);const during=await page.locator('.bottom-nav').evaluate(el=>getComputedStyle(el,'::before').transform);await page.waitForTimeout(450);const after=await page.locator('.bottom-nav').evaluate(el=>getComputedStyle(el,'::before').transform);assert.notEqual(before,during);assert.notEqual(during,after);await page.screenshot({path:path.join(outputDir,'pill-navigation-light.png')});await page.evaluate(()=>{settings.themeMode='dark';applyTheme()});await page.screenshot({path:path.join(outputDir,'pill-navigation-dark.png')});await page.emulateMedia({reducedMotion:'reduce'});
+// Simulate the iPhone home-indicator inset without relying on a particular
+// desktop browser's implementation of env(safe-area-inset-bottom).
+await page.setViewportSize({width:320,height:568});
+await page.evaluate(()=>{
+  document.documentElement.style.setProperty('--nav-safe-bottom','34px');
+  settings.themeMode='light';settings.accentColor='copper';applyTheme();
+  // Populate the list so the last item would be obscured without scroll padding.
+  for(let i=1;i<=19;i++)monthData.days['2026-11-'+String(i).padStart(2,'0')]={type:'work',in:'08:00',out:'16:00',brk:0};
+  render();
+});
+for(const tab of ['today','shifts','insights']){
+  await page.locator('[data-tab="'+tab+'"]').click();
+  if(tab==='insights')await page.locator('.insight-card').waitFor();
+  const geometry=await page.evaluate(()=>{
+    const root=document.documentElement,nav=document.querySelector('.bottom-nav'),r=nav.getBoundingClientRect();
+    const scroller=document.querySelector(activeTab==='today'?'.today-body':activeTab==='shifts'?'#entriesContainer':'#mainContent');
+    scroller.scrollTop=scroller.scrollHeight;
+    const last=scroller.lastElementChild;
+    return {bottom:innerHeight-r.bottom,clearance:parseFloat(getComputedStyle(scroller).paddingBottom),navTop:r.top,lastBottom:last?.getBoundingClientRect().bottom,tab:nav.dataset.active};
+  });
+  assert.equal(geometry.bottom,34,'safe area is used once, without a second bottom offset');
+  assert.ok(geometry.clearance>=118,'all scroll areas reserve the pill and safe area');
+  assert.ok(geometry.lastBottom<=geometry.navTop-10,'last content scrolls above the pill');
+  assert.equal(geometry.tab,tab);
+}
+await page.evaluate(()=>{
+  const root=document.documentElement;root.classList.add('keyboard-open');
+  root.style.setProperty('--app-h','350px');root.style.setProperty('--app-top','0px');
+});
+assert.ok(await page.locator('.bottom-nav').isHidden(),'keyboard hides the pill');
+assert.equal(await page.locator('#appRoot').evaluate(el=>Math.round(el.getBoundingClientRect().height)),350);
+await page.evaluate(()=>{
+  const root=document.documentElement;root.classList.remove('keyboard-open');
+  for(const name of ['--nav-safe-bottom','--app-h','--app-top'])root.style.removeProperty(name);
+});
+assert.ok(await page.locator('.bottom-nav').isVisible(),'pill returns with keyboard dismissal');
 // Layout regressions: status messages must not move the brand; settings content
 // scrolls independently of its header/footer, including on short mobile screens.
 for(const width of [320,390,620]){
