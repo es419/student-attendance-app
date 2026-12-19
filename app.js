@@ -1395,6 +1395,7 @@ function renderNow(){
     </div>
   `;
 
+  document.querySelector('.bottom-nav')?.setAttribute('data-active', activeTab);
   document.querySelectorAll('[data-tab]').forEach(btn => {
     btn.onclick = () => switchTab(btn.dataset.tab);
     btn.classList.toggle('active',btn.dataset.tab===activeTab);
@@ -1681,7 +1682,6 @@ function switchTab(tab){
   document.querySelectorAll('[data-tab]').forEach(btn => {
     const selected = btn.dataset.tab === tab;
     btn.classList.toggle('active', selected);
-    btn.setAttribute('aria-selected', selected ? 'true' : 'false');
     btn.setAttribute('aria-current', selected ? 'page' : 'false');
   });
   document.querySelectorAll('[data-panel]').forEach(panel => {
