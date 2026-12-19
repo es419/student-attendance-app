@@ -2355,66 +2355,6 @@ if(window.visualViewport){
   document.addEventListener('focusout', () => setTimeout(syncViewport, 250));
 }
 
-// iOS standalone can report innerHeight one top-inset shorter than the screen (dead strip at the
-// bottom that cannot be drawn on). Detect that case so the nav stays inside the drawable area.
-(function(){
-  const root = document.documentElement;
-  const insetTop = () => {
-    const p = document.createElement('div');
-    p.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px)';
-    document.body.appendChild(p);
-    const v = parseFloat(getComputedStyle(p).paddingTop) || 0;
-    p.remove();
-    return v;
-  };
-  const apply = () => {
-    if(root.classList.contains('keyboard-open')) return;
-    const standalone = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
-    const gap = screen.height - window.innerHeight;
-    const portrait = window.innerHeight > window.innerWidth;
-    if(standalone && portrait && gap > 0 && gap <= insetTop() + 2){
-      root.classList.add('vh-fix');
-    }else{
-      root.classList.remove('vh-fix');
-    }
-  };
-  const later = () => { apply(); setTimeout(apply, 300); setTimeout(apply, 1200); };
-  window.addEventListener('resize', later);
-  window.addEventListener('orientationchange', later);
-  window.addEventListener('pageshow', later);
-  document.addEventListener('visibilitychange', () => { if(!document.hidden) later(); });
-  if(window.visualViewport) window.visualViewport.addEventListener('resize', () => setTimeout(apply, 300));
-  later();
-})();
-
-// Temporary diagnostics: triple-tap the app title to show/hide live viewport numbers.
-(function(){
-  let taps = 0, timer = null, box = null, tick = null;
-  const read = () => {
-    const vv = window.visualViewport, app = document.getElementById('appRoot'), nav = document.querySelector('.bottom-nav');
-    const probe = document.createElement('div');
-    probe.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px);padding-top:env(safe-area-inset-top,0px)';
-    document.body.appendChild(probe);
-    const cs = getComputedStyle(probe), inset = `top ${cs.paddingTop} / bottom ${cs.paddingBottom}`;
-    probe.remove();
-    const r = el => el ? el.getBoundingClientRect() : null;
-    const ar = r(app), nr = r(nav);
-    return `innerH ${window.innerHeight}  screenH ${screen.height}  vvH ${vv ? Math.round(vv.height) : '-'}\n` +
-      `inset ${inset}\nstandalone ${navigator.standalone === true}  kb ${document.documentElement.classList.contains('keyboard-open')}\n` +
-      `.app bottom ${ar ? Math.round(ar.bottom) : '-'}  nav bottom ${nr ? Math.round(nr.bottom) : '-'}  vh-fix ${document.documentElement.classList.contains('vh-fix')}`;
-  };
-  document.addEventListener('click', e => {
-    if(!e.target.closest || !e.target.closest('.brand h1')) return;
-    taps++; clearTimeout(timer); timer = setTimeout(() => { taps = 0; }, 600);
-    if(taps < 3) return;
-    taps = 0;
-    if(box){ box.remove(); box = null; clearInterval(tick); return; }
-    box = document.createElement('div'); box.id = 'viewportDebug'; document.body.appendChild(box);
-    const paint = () => { box.textContent = read(); };
-    paint(); tick = setInterval(paint, 700);
-  });
-})();
-
 // ---- auth + startup ----
 let authMode = 'signin'; // 'signin' | 'signup'
 let appStarted = false;

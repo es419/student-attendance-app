@@ -3280,11 +3280,8 @@ main.month-loading #entriesContainer {
 }
 :root {
   --radius: 14px;
-  --nav-h: 58px;
-  --nav-gap: 12px;
-  --nav-clearance: calc(var(--nav-h) + var(--nav-gap) + env(safe-area-inset-bottom, 0px) + 18px);
+  --nav-clearance: calc(64px + env(safe-area-inset-bottom, 0px));
   --nav-content-pad: 16px;
-  --pro-ease: cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 html[data-theme="dark"] {
   --bg: #0b121b;
@@ -3372,121 +3369,65 @@ main:not(.today-active):not(.shifts-active) {
   background: var(--brass);
   animation: livePulse 1.6s ease-out infinite;
 }
-/* Floating glass navigation, with an RTL-aware sliding selection. */
-html[data-theme="dark"] {
-  --nav-glass: rgba(19, 30, 43, 0.64);
-  --nav-edge: rgba(210, 229, 247, 0.18);
-  --nav-shine: rgba(255, 255, 255, 0.09);
-}
-html[data-theme="light"] {
-  --nav-glass: rgba(255, 255, 255, 0.72);
-  --nav-edge: rgba(255, 255, 255, 0.86);
-  --nav-shine: rgba(255, 255, 255, 0.7);
-}
+/* Docked bottom navigation: the last flex child of .app, full width, no positioning maths.
+   Its background matches the page, so any dead strip iOS leaves below it is invisible. */
 .bottom-nav.tab-bar {
   position: relative;
   flex: 0 0 auto;
-  align-self: center;
-  width: min(calc(100% - 56px), 310px);
-  height: var(--nav-h);
-  z-index: 30;
   display: flex;
-  align-items: stretch;
-  gap: 4px;
-  padding: 5px;
-  margin: 6px auto max(12px, calc(env(safe-area-inset-bottom, 0px) - 12px));
-  border: 1px solid var(--nav-edge);
-  border-radius: 999px;
-  background: var(--nav-glass);
-  -webkit-backdrop-filter: blur(22px) saturate(165%);
-  backdrop-filter: blur(22px) saturate(165%);
-  box-shadow:
-    0 8px 22px rgba(0, 0, 0, 0.16),
-    0 2px 6px rgba(0, 0, 0, 0.07),
-    inset 0 1px 0 var(--nav-shine);
-  animation: navArrive 0.42s var(--pro-ease) both;
+  gap: 0;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 2px 8px max(6px, calc(env(safe-area-inset-bottom, 0px) - 10px));
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--bg);
+  box-shadow: none;
+  z-index: 30;
 }
 .bottom-nav.tab-bar::before {
-  content: "";
-  display: block;
-  box-sizing: border-box;
-  position: absolute;
-  top: 5px;
-  bottom: 5px;
-  right: 5px;
-  left: auto;
-  width: calc((100% - 18px) / 3);
-  border: 1px solid color-mix(in srgb, var(--brass-bright) 16%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--brass) 18%, transparent);
-  box-shadow:
-    inset 0 1px 0 var(--nav-shine),
-    0 2px 5px rgba(0, 0, 0, 0.04);
-  transform: translateX(calc(var(--idx, 0) * (-100% - 4px)));
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
+  display: none;
 }
 .bottom-nav .tab-btn {
-  position: relative;
-  z-index: 1;
   display: flex;
+  flex: 1;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  flex-direction: column;
   gap: 2px;
-  flex: 1;
   min-width: 0;
-  min-height: 0;
-  padding: 3px 6px;
+  min-height: 46px;
+  padding: 4px 6px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 10px;
   background: transparent;
   color: var(--ink-dim);
   font-size: 10.5px;
   font-weight: 500;
-  transition:
-    transform 0.18s var(--pro-ease),
-    color 0.22s ease;
+  transition: color 0.2s ease;
 }
 .bottom-nav .tab-btn svg {
-  width: 20px;
-  height: 20px;
+  width: 21px;
+  height: 21px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .bottom-nav .tab-btn.active {
   color: var(--accent-text);
   background: transparent;
   font-weight: 700;
 }
-.bottom-nav .tab-btn.active svg {
-  transform: translateY(-1px) scale(1.06);
-}
 .bottom-nav .tab-btn:active {
-  transform: scale(0.94);
+  opacity: 0.7;
 }
 .bottom-nav .tab-btn:focus-visible {
   outline: 2px solid var(--brass-bright);
   outline-offset: -3px;
-}
-@keyframes navArrive {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .bottom-nav.tab-bar {
-    background: var(--surface);
-  }
 }
 .shift-widget {
   border: 1px solid var(--border);
@@ -4018,27 +3959,4 @@ html[data-theme="light"] {
 }
 html.keyboard-open .bottom-nav.tab-bar {
   display: none;
-}
-#viewportDebug {
-  position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 4px);
-  left: 6px;
-  right: 6px;
-  z-index: 2000;
-  padding: 6px 8px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.82);
-  color: #7dffb0;
-  font: 11px/1.4 ui-monospace, Menlo, monospace;
-  direction: ltr;
-  text-align: left;
-  white-space: pre-wrap;
-  pointer-events: none;
-}
-
-/* iOS standalone: window.innerHeight can be one top-inset shorter than the screen. The strip below
-   it is outside the drawable web view, so anything placed there is clipped. app.js adds .vh-fix
-   in that case and the nav simply sits close to the real bottom edge of the web view. */
-html.vh-fix .bottom-nav.tab-bar {
-  margin-bottom: 12px;
 }
