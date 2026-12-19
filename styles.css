@@ -3394,7 +3394,7 @@ html[data-theme="light"] {
   align-items: stretch;
   gap: 4px;
   padding: 5px;
-  margin: 6px auto max(10px, calc(env(safe-area-inset-bottom, 0px) - 12px));
+  margin: 6px auto max(12px, calc(env(safe-area-inset-bottom, 0px) - 12px));
   border: 1px solid var(--nav-edge);
   border-radius: 999px;
   background: var(--nav-glass);
@@ -4036,15 +4036,9 @@ html.keyboard-open .bottom-nav.tab-bar {
   pointer-events: none;
 }
 
-/* iOS standalone: window.innerHeight can be one top-inset shorter than the screen, which
-   leaves a dead strip under the nav. app.js measures it and sets --real-h. Overlays inside
-   .app follow it because .app is a transformed containing block. */
-html.vh-fix:not(.keyboard-open) .app {
-  bottom: auto;
-  height: var(--real-h);
-}
-html.vh-fix .initial-splash,
-html.vh-fix #releaseNotes {
-  bottom: auto;
-  height: var(--real-h);
+/* iOS standalone: window.innerHeight can be one top-inset shorter than the screen. The strip below
+   it is outside the drawable web view, so anything placed there is clipped. app.js adds .vh-fix
+   in that case and the nav simply sits close to the real bottom edge of the web view. */
+html.vh-fix .bottom-nav.tab-bar {
+  margin-bottom: 12px;
 }

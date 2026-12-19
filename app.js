@@ -2356,7 +2356,7 @@ if(window.visualViewport){
 }
 
 // iOS standalone can report innerHeight one top-inset shorter than the screen (dead strip at the
-// bottom). Detect exactly that case and size the app to the real screen height.
+// bottom that cannot be drawn on). Detect that case so the nav stays inside the drawable area.
 (function(){
   const root = document.documentElement;
   const insetTop = () => {
@@ -2373,10 +2373,8 @@ if(window.visualViewport){
     const gap = screen.height - window.innerHeight;
     const portrait = window.innerHeight > window.innerWidth;
     if(standalone && portrait && gap > 0 && gap <= insetTop() + 2){
-      root.style.setProperty('--real-h', `${screen.height}px`);
       root.classList.add('vh-fix');
     }else{
-      root.style.removeProperty('--real-h');
       root.classList.remove('vh-fix');
     }
   };
