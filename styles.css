@@ -3280,7 +3280,7 @@ main.month-loading #entriesContainer {
 }
 :root {
   --radius: 14px;
-  --nav-h: 72px;
+  --nav-h: 58px;
   --nav-gap: 12px;
   --nav-clearance: calc(var(--nav-h) + var(--nav-gap) + env(safe-area-inset-bottom, 0px) + 18px);
   --nav-content-pad: 16px;
@@ -3387,22 +3387,22 @@ html[data-theme="light"] {
   position: relative;
   flex: 0 0 auto;
   align-self: center;
-  width: min(calc(100% - 32px), 380px);
+  width: min(calc(100% - 56px), 310px);
   height: var(--nav-h);
   z-index: 30;
   display: flex;
   align-items: stretch;
   gap: 4px;
-  padding: 6px;
-  margin: 8px auto calc(var(--nav-gap) + env(safe-area-inset-bottom, 0px));
+  padding: 5px;
+  margin: 6px auto max(10px, calc(env(safe-area-inset-bottom, 0px) - 12px));
   border: 1px solid var(--nav-edge);
   border-radius: 999px;
   background: var(--nav-glass);
   -webkit-backdrop-filter: blur(22px) saturate(165%);
   backdrop-filter: blur(22px) saturate(165%);
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.19),
-    0 3px 8px rgba(0, 0, 0, 0.08),
+    0 8px 22px rgba(0, 0, 0, 0.16),
+    0 2px 6px rgba(0, 0, 0, 0.07),
     inset 0 1px 0 var(--nav-shine);
   animation: navArrive 0.42s var(--pro-ease) both;
 }
@@ -3411,11 +3411,11 @@ html[data-theme="light"] {
   display: block;
   box-sizing: border-box;
   position: absolute;
-  top: 6px;
-  bottom: 6px;
-  right: 6px;
+  top: 5px;
+  bottom: 5px;
+  right: 5px;
   left: auto;
-  width: calc((100% - 20px) / 3);
+  width: calc((100% - 18px) / 3);
   border: 1px solid color-mix(in srgb, var(--brass-bright) 16%, transparent);
   border-radius: 999px;
   background: color-mix(in srgb, var(--brass) 18%, transparent);
@@ -3433,24 +3433,24 @@ html[data-theme="light"] {
   align-items: center;
   justify-content: center;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   flex: 1;
   min-width: 0;
-  min-height: 58px;
-  padding: 5px 10px;
+  min-height: 0;
+  padding: 3px 6px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--ink-dim);
-  font-size: 12px;
+  font-size: 10.5px;
   font-weight: 500;
   transition:
     transform 0.18s var(--pro-ease),
     color 0.22s ease;
 }
 .bottom-nav .tab-btn svg {
-  width: 23px;
-  height: 23px;
+  width: 20px;
+  height: 20px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -4034,4 +4034,17 @@ html.keyboard-open .bottom-nav.tab-bar {
   text-align: left;
   white-space: pre-wrap;
   pointer-events: none;
+}
+
+/* iOS standalone: window.innerHeight can be one top-inset shorter than the screen, which
+   leaves a dead strip under the nav. app.js measures it and sets --real-h. Overlays inside
+   .app follow it because .app is a transformed containing block. */
+html.vh-fix:not(.keyboard-open) .app {
+  bottom: auto;
+  height: var(--real-h);
+}
+html.vh-fix .initial-splash,
+html.vh-fix #releaseNotes {
+  bottom: auto;
+  height: var(--real-h);
 }
