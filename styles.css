@@ -1673,8 +1673,7 @@ body {
   overflow: hidden;
 }
 body {
-  height: 100vh;
-  height: 100dvh;
+  height: 100%;
   min-height: 0;
 }
 .app {
@@ -3284,6 +3283,7 @@ main.month-loading #entriesContainer {
   --nav-h: 72px;
   --nav-gap: 12px;
   --nav-clearance: calc(var(--nav-h) + var(--nav-gap) + env(safe-area-inset-bottom, 0px) + 18px);
+  --nav-content-pad: 16px;
   --pro-ease: cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 html[data-theme="dark"] {
@@ -3324,10 +3324,10 @@ summary:focus-visible {
 }
 .today-body,
 main.shifts-active .entries-list #entriesContainer {
-  padding-bottom: var(--nav-clearance);
+  padding-bottom: var(--nav-content-pad);
 }
 main:not(.today-active):not(.shifts-active) {
-  padding-bottom: var(--nav-clearance);
+  padding-bottom: var(--nav-content-pad);
 }
 .brand-mark {
   box-shadow: none;
@@ -3384,11 +3384,9 @@ html[data-theme="light"] {
   --nav-shine: rgba(255, 255, 255, 0.7);
 }
 .bottom-nav.tab-bar {
-  position: absolute;
-  left: 50%;
-  right: auto;
-  bottom: calc(var(--nav-gap) + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
+  position: relative;
+  flex: 0 0 auto;
+  align-self: center;
   width: min(calc(100% - 32px), 380px);
   height: var(--nav-h);
   z-index: 30;
@@ -3396,7 +3394,7 @@ html[data-theme="light"] {
   align-items: stretch;
   gap: 4px;
   padding: 6px;
-  margin: 0;
+  margin: 8px auto calc(var(--nav-gap) + env(safe-area-inset-bottom, 0px));
   border: 1px solid var(--nav-edge);
   border-radius: 999px;
   background: var(--nav-glass);
@@ -3478,11 +3476,11 @@ html[data-theme="light"] {
 @keyframes navArrive {
   from {
     opacity: 0;
-    transform: translate(-50%, 12px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, 0);
+    transform: none;
   }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -4005,4 +4003,35 @@ html[data-theme="light"] {
   textarea {
     font-size: 16px !important;
   }
+}
+
+/* ---------- app geometry (single source of truth) ----------
+   .app fills the real viewport; the nav is its last flex child, so it can never drift
+   from the bottom edge. Keep these rules last. */
+.app {
+  position: fixed;
+  inset: 0;
+  height: auto;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+html.keyboard-open .bottom-nav.tab-bar {
+  display: none;
+}
+#viewportDebug {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 4px);
+  left: 6px;
+  right: 6px;
+  z-index: 2000;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.82);
+  color: #7dffb0;
+  font: 11px/1.4 ui-monospace, Menlo, monospace;
+  direction: ltr;
+  text-align: left;
+  white-space: pre-wrap;
+  pointer-events: none;
 }

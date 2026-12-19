@@ -2339,7 +2339,8 @@ if(window.visualViewport){
   const vv = window.visualViewport;
   const root = document.documentElement;
   const syncViewport = () => {
-    if(window.innerHeight - vv.height > 120){ // keyboard is open
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+    if(typing && window.innerHeight - vv.height > 120){ // keyboard is open
       root.style.setProperty('--app-h', `${vv.height}px`);
       root.style.setProperty('--app-top', `${vv.offsetTop}px`);
       root.classList.add('keyboard-open');
@@ -2351,7 +2352,36 @@ if(window.visualViewport){
   };
   vv.addEventListener('resize', syncViewport);
   vv.addEventListener('scroll', syncViewport);
+  document.addEventListener('focusout', () => setTimeout(syncViewport, 250));
 }
+
+// Temporary diagnostics: triple-tap the app title to show/hide live viewport numbers.
+(function(){
+  let taps = 0, timer = null, box = null, tick = null;
+  const read = () => {
+    const vv = window.visualViewport, app = document.getElementById('appRoot'), nav = document.querySelector('.bottom-nav');
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px);padding-top:env(safe-area-inset-top,0px)';
+    document.body.appendChild(probe);
+    const cs = getComputedStyle(probe), inset = `top ${cs.paddingTop} / bottom ${cs.paddingBottom}`;
+    probe.remove();
+    const r = el => el ? el.getBoundingClientRect() : null;
+    const ar = r(app), nr = r(nav);
+    return `innerH ${window.innerHeight}  screenH ${screen.height}  vvH ${vv ? Math.round(vv.height) : '-'}\n` +
+      `inset ${inset}\nstandalone ${navigator.standalone === true}  kb ${document.documentElement.classList.contains('keyboard-open')}\n` +
+      `.app bottom ${ar ? Math.round(ar.bottom) : '-'}  nav bottom ${nr ? Math.round(nr.bottom) : '-'}`;
+  };
+  document.addEventListener('click', e => {
+    if(!e.target.closest || !e.target.closest('.brand h1')) return;
+    taps++; clearTimeout(timer); timer = setTimeout(() => { taps = 0; }, 600);
+    if(taps < 3) return;
+    taps = 0;
+    if(box){ box.remove(); box = null; clearInterval(tick); return; }
+    box = document.createElement('div'); box.id = 'viewportDebug'; document.body.appendChild(box);
+    const paint = () => { box.textContent = read(); };
+    paint(); tick = setInterval(paint, 700);
+  });
+})();
 
 // ---- auth + startup ----
 let authMode = 'signin'; // 'signin' | 'signup'
