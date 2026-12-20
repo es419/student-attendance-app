@@ -1454,8 +1454,8 @@ main {
   touch-action: pan-y;
   /* bleed to the screen edge so card shadows are not clipped by the scroller */
   margin-inline: calc(-1 * var(--gutter));
-  padding: 2px var(--gutter) var(--nav-clearance);
-  scroll-padding-bottom: var(--nav-clearance);
+  padding: 2px var(--gutter) calc(var(--nav-clearance) + var(--banner-room));
+  scroll-padding-bottom: calc(var(--nav-clearance) + var(--banner-room));
 }
 /* Short screens: the controls would leave the list almost no room, so the
    whole panel scrolls as one instead. */
@@ -1464,8 +1464,8 @@ main {
     overflow-x: hidden;
     overflow-y: auto;
     margin-inline: calc(-1 * var(--gutter));
-    padding: 0 var(--gutter) var(--nav-clearance);
-    scroll-padding-bottom: var(--nav-clearance);
+    padding: 0 var(--gutter) calc(var(--nav-clearance) + var(--banner-room));
+    scroll-padding-bottom: calc(var(--nav-clearance) + var(--banner-room));
   }
   .scroll-area,
   .entries-list {
@@ -2355,17 +2355,27 @@ html[data-theme="light"] .insight-card {
   display: flex;
 }
 .live-dot {
+  position: relative;
   width: 9px;
   height: 9px;
   border-radius: 50%;
   flex: none;
   background: var(--brass-bright);
-  box-shadow: 0 0 0 0 color-mix(in srgb, var(--brass-bright) 55%, transparent);
+}
+/* The pulse ring animates transform and opacity only, so it never repaints. */
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--brass-bright);
+  opacity: 0.55;
   animation: livePulse 1.8s ease-out infinite;
 }
 @keyframes livePulse {
   to {
-    box-shadow: 0 0 0 10px transparent;
+    transform: scale(3.2);
+    opacity: 0;
   }
 }
 .shift-timer {
@@ -2818,6 +2828,11 @@ main.month-loading #entriesContainer {
   --nav-clearance: calc(var(--nav-height) + var(--nav-bottom) + 12px);
   --viewport-top: 0px;
   --viewport-bottom: 0px;
+  /* extra scroll clearance while the update banner floats above the pill */
+  --banner-room: 0px;
+}
+html:has(.update-banner:not([hidden])) {
+  --banner-room: 84px;
 }
 button,
 input,
@@ -2875,7 +2890,13 @@ summary:focus-visible {
 }
 .sync-status[data-state="saving"]::before {
   background: var(--brass);
-  animation: livePulse 1.6s ease-out infinite;
+  animation: dotBreathe 1.2s ease-in-out infinite;
+}
+@keyframes dotBreathe {
+  50% {
+    transform: scale(1.7);
+    opacity: 0.45;
+  }
 }
 /* Only the pill floats over the full-height scroll surface. No footer row,
    full-width background or viewport-size guess is needed. */
@@ -3471,6 +3492,100 @@ html[data-accent="teal"] {
     max-width: 105px;
   }
 }
+/* ---------- motion polish ----------
+   Only transform and opacity move, so every effect below stays on the compositor. */
+/* Tab change: content enters from the side its tab sits on (RTL: forward = from the left). */
+.tab-panel.enter[data-dir="fwd"] {
+  animation: panelInFwd 0.28s var(--ease-out);
+}
+.tab-panel.enter[data-dir="back"] {
+  animation: panelInBack 0.28s var(--ease-out);
+}
+@keyframes panelInFwd {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes panelInBack {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* The shift card morphs when you clock in, take a break or come back. */
+.shift-widget.swap {
+  animation: widgetSwap 0.3s var(--ease-out);
+}
+@keyframes widgetSwap {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Press feedback for controls that had none. */
+.add-entry-trigger,
+.entry-editor #entryForm > button,
+.entry-secondary-actions button,
+.update-banner button,
+.toast-action,
+.earlier-link,
+.shift-filters button,
+.settings-close,
+#entryEditorClose {
+  transition: transform 0.2s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+.add-entry-trigger:active,
+.entry-editor #entryForm > button:active,
+.entry-secondary-actions button:active,
+.update-banner button:active,
+.toast-action:active,
+.earlier-link:active,
+.shift-filters button:active,
+.settings-close:active,
+#entryEditorClose:active {
+  transform: scale(0.96);
+}
+/* Messages spring in and settle. */
+.toast {
+  transition:
+    opacity 0.22s ease,
+    transform 0.34s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+/* Expanding sections ease in instead of snapping open. */
+.salary-details[open] > :not(summary),
+.payslip-card[open] > :not(summary),
+.set-group[open] > :not(summary) {
+  animation: fadeInUp 0.24s var(--ease-out);
+}
+/* The selected tab icon pops when it becomes active. */
+.bottom-nav .tab-btn.active svg {
+  animation: tabPop 0.34s var(--ease-out);
+}
+@keyframes tabPop {
+  0% {
+    transform: translateY(0) scale(0.82);
+  }
+  60% {
+    transform: translateY(-2px) scale(1.12);
+  }
+  100% {
+    transform: translateY(-1px) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -3591,7 +3706,8 @@ html.keyboard-open .settings-drawer { max-height: calc(100% - 12px); }
     backdrop-filter: none;
   }
 }
-#layoutDiagnosticOutput {
+#layoutDiagnosticOutput,
+#perfDiagnosticOutput {
   direction: ltr;
   text-align: left;
   font-size: 11px;

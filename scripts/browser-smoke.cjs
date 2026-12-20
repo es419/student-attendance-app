@@ -135,6 +135,14 @@ for(const width of [320,390,620]){
   await page.locator('#settingsClose').click();
   await page.locator('#drawerOverlay').waitFor({state:'hidden'});
 }
+{
+  await page.locator('[data-tab=today]').click();
+  const lazy=await page.evaluate(()=>({cards:document.querySelectorAll('#entriesContainer .entry-card, #entriesContainer .entry').length}));
+  await page.locator('[data-tab=shifts]').click();
+  assert.ok(await page.evaluate(()=>document.getElementById('entriesContainer').children.length>0),'shifts list is built on demand');
+  await page.locator('[data-tab=today]').click();
+  assert.equal(lazy.cards,0,'shifts list is not built while on another tab');
+}
 assert.deepEqual(errors,[]);console.log('APP_FEATURES_PASSED');await context.close();
 // Real service-worker update, waiting-worker UI and draft protection.
 await browser.close();browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}:{}),args:process.env.BROWSER_SINGLE_PROCESS?['--no-sandbox','--single-process','--no-zygote']:[]});const uc=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'allow',reducedMotion:'reduce'}),up=await uc.newPage();up.on('pageerror',e=>console.log('UPDATE_PAGE_ERROR',String(e)));up.on('console',m=>{if(m.type()==='error')console.log('UPDATE_CONSOLE_ERROR',m.text())});
