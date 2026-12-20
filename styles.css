@@ -1454,8 +1454,8 @@ main {
   touch-action: pan-y;
   /* bleed to the screen edge so card shadows are not clipped by the scroller */
   margin-inline: calc(-1 * var(--gutter));
-  padding: 2px var(--gutter) var(--nav-clearance);
-  scroll-padding-bottom: var(--nav-clearance);
+  padding: 2px var(--gutter) calc(var(--nav-clearance) + var(--banner-room));
+  scroll-padding-bottom: calc(var(--nav-clearance) + var(--banner-room));
 }
 /* Short screens: the controls would leave the list almost no room, so the
    whole panel scrolls as one instead. */
@@ -1464,8 +1464,8 @@ main {
     overflow-x: hidden;
     overflow-y: auto;
     margin-inline: calc(-1 * var(--gutter));
-    padding: 0 var(--gutter) var(--nav-clearance);
-    scroll-padding-bottom: var(--nav-clearance);
+    padding: 0 var(--gutter) calc(var(--nav-clearance) + var(--banner-room));
+    scroll-padding-bottom: calc(var(--nav-clearance) + var(--banner-room));
   }
   .scroll-area,
   .entries-list {
@@ -2818,6 +2818,11 @@ main.month-loading #entriesContainer {
   --nav-clearance: calc(var(--nav-height) + var(--nav-bottom) + 12px);
   --viewport-top: 0px;
   --viewport-bottom: 0px;
+  /* extra scroll clearance while the update banner floats above the pill */
+  --banner-room: 0px;
+}
+html:has(.update-banner:not([hidden])) {
+  --banner-room: 84px;
 }
 button,
 input,
