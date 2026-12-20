@@ -474,18 +474,22 @@ function normalizePayslip(value = null){
 }
 
 // ---- Supabase key-value storage ----
+async function kvSelect(userId, key){
+  const { data, error } = await supabaseClient
+    .from('kv_store')
+    .select('value')
+    .eq('user_id', userId)
+    .eq('key', key)
+    .maybeSingle();
+  if(error) throw error;
+  return data ? data.value : null;
+}
+
 async function kvGet(key){
   try{
     const userId = currentUserId;
     if(!userId) return null;
-    const { data, error } = await supabaseClient
-      .from('kv_store')
-      .select('value')
-      .eq('user_id', userId)
-      .eq('key', key)
-      .maybeSingle();
-    if(error) throw error;
-    return data ? data.value : null;
+    return await kvSelect(userId, key);
   }catch(e){
     console.error('kvGet error', e);
     return null;
@@ -495,14 +499,7 @@ async function kvGet(key){
 async function kvGetStrict(key){
   const userId = currentUserId;
   if(!userId) throw new Error('No authenticated user');
-  const { data, error } = await supabaseClient
-    .from('kv_store')
-    .select('value')
-    .eq('user_id', userId)
-    .eq('key', key)
-    .maybeSingle();
-  if(error) throw error;
-  return data ? data.value : null;
+  return kvSelect(userId, key);
 }
 
 async function kvSet(key, value){
@@ -774,15 +771,9 @@ let editorResolvesSession = false; // the entry editor is being used to close a 
 async function syncActiveSessionFromCloud(){
   const userId = currentUserId;
   if(!userId) throw new Error('No authenticated user');
-  const { data, error } = await supabaseClient
-    .from('kv_store')
-    .select('value')
-    .eq('user_id', userId)
-    .eq('key', 'activeSession')
-    .maybeSingle();
-  if(error) throw error;
+  const value = await kvSelect(userId, 'activeSession');
   if(userId !== currentUserId) throw new Error('Account changed during sync');
-  activeSession = data ? data.value : null;
+  activeSession = value;
   writeInitialCache(userId);
 }
 
@@ -1051,19 +1042,20 @@ function shiftSheetRows(md, calc){
     const h = calc.perDay[date];
     return [
       date, e.in || '', e.out || '', e.brk || 0, Math.round(h.excessBreakMin),
-      Number(h.regular.toFixed(2)), Number(h.ot125.toFixed(2)), Number(h.ot150.toFixed(2)),
-      Number(h.total.toFixed(2)), e.type === 'sick' ? 'מחלה' : 'עבודה',
+      round2(h.regular), round2(h.ot125), round2(h.ot150),
+      round2(h.total), e.type === 'sick' ? 'מחלה' : 'עבודה',
       TAG_LABELS[e.tag] || '', e.note || ''
     ];
   });
   const totals = [
     'סה"כ', '', '', '', Math.round(calc.excessBreakMinTotal),
-    Number(calc.paidRegular.toFixed(2)), Number(calc.paidOt125.toFixed(2)), Number(calc.paidOt150.toFixed(2)),
-    Number(calc.rawTotal.toFixed(2)), '', '', ''
+    round2(calc.paidRegular), round2(calc.paidOt125), round2(calc.paidOt150),
+    round2(calc.rawTotal), '', '', ''
   ];
   return [SHIFT_HEADER, ...rows, [], totals];
 }
 
+function round2(n){ return Number(n.toFixed(2)); }
 function fmtHours(h){ return AttendanceRecords.formatHours(h, settings?.hoursFormat); }
 function fmtMoney(n){ return '₪' + n.toLocaleString('he-IL',{minimumFractionDigits:0,maximumFractionDigits:0}); }
 function fmtMoneyDiff(n){ return `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtMoney(Math.abs(n))}`; }
@@ -1113,19 +1105,19 @@ async function exportMonthToExcel(calc){
     [],
     ['שכר שעתי', settings.hourlyRate],
     ['ימי מחלה', calc.sickDays],
-    ['שעות מחלה (ששולמו)', Number(calc.sickHours.toFixed(2))],
-    ['שעות רגילות (ששולמו)', Number(calc.paidRegular.toFixed(2))],
-    ['שעות 125% (ששולמו)', Number(calc.paidOt125.toFixed(2))],
-    ['שעות 150% (ששולמו)', Number(calc.paidOt150.toFixed(2))],
-    ['סה"כ שעות בפועל', Number(calc.rawTotal.toFixed(2))],
-    ['שעות שלא שולמו (חריגת תקרה)', Number(calc.unpaid.toFixed(2))],
+    ['שעות מחלה (ששולמו)', round2(calc.sickHours)],
+    ['שעות רגילות (ששולמו)', round2(calc.paidRegular)],
+    ['שעות 125% (ששולמו)', round2(calc.paidOt125)],
+    ['שעות 150% (ששולמו)', round2(calc.paidOt150)],
+    ['סה"כ שעות בפועל', round2(calc.rawTotal)],
+    ['שעות שלא שולמו (חריגת תקרה)', round2(calc.unpaid)],
     [],
-    ['שכר משעות עבודה ומחלה', Number(calc.hoursGross.toFixed(2))],
-    ...calc.additionAmounts.filter(a=>a.amount>0).map(a => [`תוספת: ${a.name}`, Number(a.amount.toFixed(2))]),
-    ['שכר ברוטו משוער', Number(calc.gross.toFixed(2))],
-    ...calc.deductionAmounts.map(d => [`ניכוי: ${d.name} (${d.percent}%)`, -Number(d.amount.toFixed(2))]),
+    ['שכר משעות עבודה ומחלה', round2(calc.hoursGross)],
+    ...calc.additionAmounts.filter(a=>a.amount>0).map(a => [`תוספת: ${a.name}`, round2(a.amount)]),
+    ['שכר ברוטו משוער', round2(calc.gross)],
+    ...calc.deductionAmounts.map(d => [`ניכוי: ${d.name} (${d.percent}%)`, -round2(d.amount)]),
     [],
-    ['שכר נטו משוער', Number(calc.net.toFixed(2))]
+    ['שכר נטו משוער', round2(calc.net)]
   ];
   const summarySheet = XLSX.utils.aoa_to_sheet(summaryRows);
   summarySheet['!cols'] = [{ wch: 32 }, { wch: 16 }];
@@ -1184,14 +1176,14 @@ async function exportAllHistoryToExcel(){
     monthlyRows.push([
       label,
       calc.sickDays,
-      Number(calc.sickHours.toFixed(2)),
-      Number(calc.paidRegular.toFixed(2)),
-      Number(calc.paidOt125.toFixed(2)),
-      Number(calc.paidOt150.toFixed(2)),
-      Number(calc.rawTotal.toFixed(2)),
-      Number(calc.unpaid.toFixed(2)),
-      Number(calc.gross.toFixed(2)),
-      Number(calc.net.toFixed(2))
+      round2(calc.sickHours),
+      round2(calc.paidRegular),
+      round2(calc.paidOt125),
+      round2(calc.paidOt150),
+      round2(calc.rawTotal),
+      round2(calc.unpaid),
+      round2(calc.gross),
+      round2(calc.net)
     ]);
     grandGross += calc.gross;
     grandNet += calc.net;
@@ -1214,7 +1206,7 @@ async function exportAllHistoryToExcel(){
   }
 
   monthlyRows.push([]);
-  monthlyRows.push(['סה"כ הכל', '', '', '', '', '', '', '', Number(grandGross.toFixed(2)), Number(grandNet.toFixed(2))]);
+  monthlyRows.push(['סה"כ הכל', '', '', '', '', '', '', '', round2(grandGross), round2(grandNet)]);
 
   const monthlySheet = XLSX.utils.aoa_to_sheet([monthlyHeader, ...monthlyRows]);
   monthlySheet['!cols'] = monthlyHeader.map(() => ({ wch: 16 }));
@@ -1254,13 +1246,19 @@ const dataFingerprint = () => JSON.stringify([settings, monthData, payslipActual
 
 // Each tab remembers where it was scrolled to, like a native tab bar does.
 const tabScroll = { today: 0, shifts: 0, insights: 0 };
-const tabScroller = () => document.getElementById('appScroll');
+// Each screen owns its scroll area (the page itself never scrolls). On short
+// screens the whole panel scrolls instead, so ask the layout which one moves.
+function tabScroller(tab = activeTab){
+  const panel = document.querySelector(`[data-panel="${tab}"]`);
+  const area = panel?.querySelector('.scroll-area');
+  return area && getComputedStyle(area).overflowY !== 'visible' ? area : panel;
+}
 function saveTabScroll(tab = activeTab){
-  const el = tabScroller();
-  if(el && !document.getElementById('appRoot').hidden) tabScroll[tab] = el.scrollTop;
+  const el = tabScroller(tab);
+  if(el && !document.getElementById('appRoot').hidden && !el.closest('[hidden]')) tabScroll[tab] = el.scrollTop;
 }
 function restoreTabScroll(tab = activeTab){
-  const el = tabScroller();
+  const el = tabScroller(tab);
   if(el) el.scrollTop = tabScroll[tab] || 0;
 }
 
@@ -1283,7 +1281,7 @@ function renderNow(){
   main.innerHTML = `
     <div class="tab-panel" data-panel="today" ${activeTab!=='today' ? 'hidden' : ''}>
     ${buildShiftWidget()}
-    <div class="today-body">
+    <div class="today-body scroll-area">
     <section class="ledger-card">
       <div class="net-hero">
         <span class="net-hero-label">נטו משוער · ${HE_MONTHS[currentDate.getMonth()]} ${currentDate.getFullYear()}</span>
@@ -1380,14 +1378,14 @@ function renderNow(){
         </div>
       </div>
       <div class="shift-filters"><label class="search-field"><span class="sr-only">חיפוש משמרות</span><input id="shiftSearch" type="search" placeholder="חיפוש לפי תאריך או הערה" autocomplete="off"></label><label><span class="sr-only">סינון משמרות</span><select id="shiftFilter"><option value="all">כל הימים</option><option value="overtime">שעות נוספות</option><option value="sick">מחלה</option><option value="remote">מהבית</option><option value="notes">עם הערות</option></select></label><button type="button" id="clearShiftFilters" aria-label="ניקוי חיפוש וסינון">נקה</button></div>
-      <div id="entriesContainer" class="${animateNext ? 'anim-list' : ''}">
+      <div id="entriesContainer" class="scroll-area ${animateNext ? 'anim-list' : ''}">
         ${viewMode === 'calendar' ? buildCalendar(calc) : dates.length === 0 ? (shiftSearch||shiftFilter!=='all'?'<div class="empty-state"><strong>לא נמצאו משמרות</strong><span>נסה חיפוש אחר או נקה את הסינון.</span></div>':emptyStateHTML()) : buildList(dates, calc)}
       </div>
     </section>
     </div>
 
     <div class="tab-panel" data-panel="insights" ${activeTab!=='insights' ? 'hidden' : ''}>
-      <div id="insightsBody"></div>
+      <div id="insightsBody" class="scroll-area"></div>
     </div>
   `;
 
