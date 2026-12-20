@@ -12,7 +12,7 @@ function harness(options={}){
  kvGetStrict:async()=>options.recorded?{days:{'2026-11-23':{in:'07:00',out:'08:00'}}}:null,
  saveActiveSession:async()=>{if(options.fail)return false;saved.push(JSON.parse(JSON.stringify(c.activeSession)));return true;},
  cancelAttendanceReminderMessages:async()=>{},scheduleCheckOutReminders:async()=>{},
- ATTENDANCE_REMINDER_MESSAGES:{checkIn:'in'},render(){},showToast(){},console});
+ ATTENDANCE_REMINDER_MESSAGES:{checkIn:'in'},render(){},renderShiftWidget(){},showToast(){},console});
  vm.runInContext(clock,c);return {c,saved};
 }
 test('earlier entry persists the selected time and starts a normal active session',async()=>{

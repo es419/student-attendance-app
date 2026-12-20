@@ -104,6 +104,7 @@ const ICONS = {
 const TAG_LABELS = { remote:'מהבית', holiday:'בחג' };
 // One-shot animation flags: render() rebuilds the whole screen, so animations are tied to events, never to existence.
 let animateNext = false, transitionNext = false, lastNetShown = null, entryTagValue = '';
+let shiftsListStale = false; // the shifts list is only built while its tab is visible
 const reducedMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const monthKey = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
 function todayStr(){
@@ -833,13 +834,13 @@ async function clockIn(earlier = null){
     const saved = await kvGetStrict(`attendance:${date.slice(0,7)}`);
     if(saved?.days?.[date]){showToast('כבר קיים רישום בתאריך הזה. אפשר לערוך אותו במסך משמרות');return;}
     activeSession = { date, checkIn: earlier ? earlier.time : stamp.time, breaks: [] };
-    if(!(await saveActiveSession())){ activeSession = null; render(); return; }
+    if(!(await saveActiveSession())){ activeSession = null; renderShiftWidget(); return; }
     try{
       await cancelAttendanceReminderMessages([ATTENDANCE_REMINDER_MESSAGES.checkIn]);
       await scheduleCheckOutReminders();
     }catch(e){ console.error('reminders failed', e); } // reminders are best-effort
     earlierEntryDraft = null;
-    render();
+    renderShiftWidget();
     showToast('המשמרת התחילה — בהצלחה!');
   });
 }
@@ -849,8 +850,8 @@ async function startBreak(){
     if(!activeSession){ render(); showToast('אין משמרת פעילה'); return; }
     if(isOnBreak()){ render(); showToast('אתה כבר בהפסקה'); return; }
     activeSession.breaks.push({ start: stamp.time, end: null });
-    if(!(await saveActiveSession())){ activeSession.breaks.pop(); render(); return; }
-    render();
+    if(!(await saveActiveSession())){ activeSession.breaks.pop(); renderShiftWidget(); return; }
+    renderShiftWidget();
     showToast('יצאת להפסקה');
     // schedule a push reminder for 10 minutes before the free break allowance runs out
     const reminderId = await scheduleBreakReminder();
@@ -867,9 +868,9 @@ async function endBreak(){
     if(!isOnBreak()){ render(); showToast('אתה לא בהפסקה כרגע'); return; }
     const lastBreak = activeSession.breaks[activeSession.breaks.length-1];
     lastBreak.end = stamp.time;
-    if(!(await saveActiveSession())){ lastBreak.end = null; render(); return; }
+    if(!(await saveActiveSession())){ lastBreak.end = null; renderShiftWidget(); return; }
     await cancelBreakReminder(lastBreak.reminderId);
-    render();
+    renderShiftWidget();
     showToast('חזרת מהפסקה');
   });
 }
@@ -927,7 +928,7 @@ async function discardStaleSession(){
   return runShiftAction(async () => {
     if(!activeSession){ render(); return; }
     await closeActiveSession(activeSession);
-    render();
+    renderShiftWidget();
     showToast('המשמרת בוטלה');
   });
 }
@@ -1246,6 +1247,7 @@ const dataFingerprint = () => JSON.stringify([settings, monthData, payslipActual
 
 // Each tab remembers where it was scrolled to, like a native tab bar does.
 const tabScroll = { today: 0, shifts: 0, insights: 0 };
+const TAB_ORDER = ['today', 'shifts', 'insights'];
 // Each screen owns its scroll area (the page itself never scrolls). On short
 // screens the whole panel scrolls instead, so ask the layout which one moves.
 function tabScroller(tab = activeTab){
@@ -1276,7 +1278,9 @@ function renderNow(){
   const capPct = Math.min(100, (calc.rawTotal / settings.monthlyCap) * 100);
   const overPct = calc.capExceeded ? 100 - (settings.monthlyCap/calc.rawTotal*100) : 0;
 
-  const dates = visibleDates(calc);
+  const showList = activeTab === 'shifts';
+  shiftsListStale = !showList;
+  const dates = showList ? visibleDates(calc) : [];
 
   main.innerHTML = `
     <div class="tab-panel" data-panel="today" ${activeTab!=='today' ? 'hidden' : ''}>
@@ -1379,7 +1383,7 @@ function renderNow(){
       </div>
       <div class="shift-filters"><label class="search-field"><span class="sr-only">חיפוש משמרות</span><input id="shiftSearch" type="search" placeholder="חיפוש לפי תאריך או הערה" autocomplete="off"></label><label><span class="sr-only">סינון משמרות</span><select id="shiftFilter"><option value="all">כל הימים</option><option value="overtime">שעות נוספות</option><option value="sick">מחלה</option><option value="remote">מהבית</option><option value="notes">עם הערות</option></select></label><button type="button" id="clearShiftFilters" aria-label="ניקוי חיפוש וסינון">נקה</button></div>
       <div id="entriesContainer" class="scroll-area ${animateNext ? 'anim-list' : ''}">
-        ${viewMode === 'calendar' ? buildCalendar(calc) : dates.length === 0 ? (shiftSearch||shiftFilter!=='all'?'<div class="empty-state"><strong>לא נמצאו משמרות</strong><span>נסה חיפוש אחר או נקה את הסינון.</span></div>':emptyStateHTML()) : buildList(dates, calc)}
+        ${!showList ? '' : viewMode === 'calendar' ? buildCalendar(calc) : dates.length === 0 ? (shiftSearch||shiftFilter!=='all'?'<div class="empty-state"><strong>לא נמצאו משמרות</strong><span>נסה חיפוש אחר או נקה את הסינון.</span></div>':emptyStateHTML()) : buildList(dates, calc)}
       </div>
     </section>
     </div>
@@ -1672,6 +1676,7 @@ function switchTab(tab){
   if((plannerOpen || plannerSaving) && tab !== activeTab){showToast('שמור או בטל את התכנון לפני מעבר למסך אחר');return;}
   if(tab !== 'today' && tab !== 'shifts' && tab !== 'insights') return;
   saveTabScroll(); // remember the tab we are leaving
+  const direction = TAB_ORDER.indexOf(tab) >= TAB_ORDER.indexOf(activeTab) ? 'fwd' : 'back';
   activeTab = tab;
   softHaptic();
   const main = $('#mainContent');
@@ -1685,9 +1690,10 @@ function switchTab(tab){
   document.querySelectorAll('[data-panel]').forEach(panel => {
     panel.hidden = panel.dataset.panel !== tab;
   });
+  if(tab === 'shifts' && shiftsListStale){ shiftsListStale = false; updateEntriesView(); }
   document.querySelector('.tab-bar')?.setAttribute('data-active', tab);
   const shown = document.querySelector(`[data-panel="${tab}"]`);
-  if(shown && !reducedMotion()){ shown.classList.remove('enter'); void shown.offsetWidth; shown.classList.add('enter'); }
+  if(shown && !reducedMotion()){ shown.dataset.dir = direction; shown.classList.remove('enter'); void shown.offsetWidth; shown.classList.add('enter'); }
   const list = document.getElementById('entriesContainer');
   if(list && tab === 'shifts'){ list.classList.remove('anim-list'); void list.offsetWidth; list.classList.add('anim-list'); }
   if(tab === 'insights') renderInsights();
@@ -1715,6 +1721,22 @@ function updateShiftBusy(){
   let status=widget.querySelector('.shift-save-status');
   if(!status){status=document.createElement('p');status.className='shift-save-status lp-hint';status.setAttribute('role','status');widget.append(status);}
   status.textContent=shiftActionBusy?'שומר את הפעולה…':'';
+}
+
+// Check-in, break and cancel actions only change the shift card (the monthly
+// totals do not depend on the running shift), so swap just that card instead
+// of rebuilding every screen.
+function renderShiftWidget(){
+  const old = document.querySelector('.shift-widget');
+  const tpl = document.createElement('template');
+  tpl.innerHTML = buildShiftWidget().trim();
+  const next = tpl.content.firstElementChild;
+  if(!old || !next || document.getElementById('appRoot').hidden){ render(); return; }
+  next.classList.add('swap');
+  old.replaceWith(next);
+  wireShiftWidget();
+  updateShiftBusy();
+  tickShiftTimer();
 }
 
 function wireShiftWidget(){

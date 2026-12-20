@@ -93,3 +93,51 @@ function initEnhancements(){
   },true);
   window.isUpdateSafe=()=>!isUserEditing()&&!payslipDirty&&!settingsDirty&&!settingsSaving&&!shiftActionBusy&&!monthChangeBusy&&!historyBusy&&!reportBusy&&!entrySaving;
 }
+
+// Opt-in performance probe. It only times this device (rebuilds, tab changes and
+// scroll frames); nothing is stored or sent, and no attendance data is included.
+async function runPerfDiagnostic(){
+  const out = document.getElementById('perfDiagnosticOutput'), btn = document.getElementById('perfDiagnosticBtn');
+  if(!out || !btn || btn.disabled) return;
+  out.hidden = false; out.textContent = 'מודד… (כ-5 שניות)'; btn.disabled = true;
+  const frame = () => new Promise(r => requestAnimationFrame(r));
+  const sorted = a => a.slice().sort((x, y) => x - y);
+  const at = (a, p) => sorted(a)[Math.min(a.length - 1, Math.floor(a.length * p))];
+  const r1 = n => Math.round(n * 10) / 10;
+  const stat = a => `median ${r1(at(a, 0.5))} / p95 ${r1(at(a, 0.95))} / worst ${r1(Math.max(...a))} ms`;
+  try{
+    const startTab = activeTab, jsMs = [], paintMs = [], switchMs = [], frames = [];
+    for(let i = 0; i < 8; i++){
+      const s = performance.now(); render(); jsMs.push(performance.now() - s);
+      await frame(); await frame(); paintMs.push(performance.now() - s);
+    }
+    for(const t of ['shifts', 'insights', 'today', 'shifts', 'insights', 'today']){
+      const s = performance.now(); switchTab(t); await frame(); await frame(); switchMs.push(performance.now() - s);
+    }
+    switchTab(startTab); await frame();
+    const area = tabScroller();
+    if(area){
+      const max = Math.max(0, area.scrollHeight - area.clientHeight);
+      let last = performance.now();
+      for(let i = 0; i < 90; i++){
+        await frame(); const now = performance.now(); frames.push(now - last); last = now;
+        area.scrollTop = max * (i / 90);
+      }
+      area.scrollTop = 0; frames.shift();
+    }
+    const slow = frames.filter(f => f > 20).length;
+    out.textContent = JSON.stringify({
+      build: window.AttendanceRelease?.build,
+      standalone: window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches,
+      pixelRatio: window.devicePixelRatio, domNodes: document.getElementsByTagName('*').length,
+      rebuildJs: stat(jsMs), rebuildUntilPainted: stat(paintMs), tabChangeUntilPainted: stat(switchMs),
+      scrollFrames: frames.length ? stat(frames) : 'no scroll area', slowFramesOver20ms: `${slow} of ${frames.length}`,
+      note: 'a smooth 60Hz screen shows about 16.7 ms per frame; 120Hz about 8.3 ms'
+    }, null, 2);
+  }catch(err){
+    out.textContent = 'המדידה נכשלה: ' + (err && err.message || err);
+  }finally{
+    btn.disabled = false;
+  }
+}
+document.getElementById('perfDiagnosticBtn')?.addEventListener('click', runPerfDiagnostic);
