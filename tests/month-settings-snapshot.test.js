@@ -203,15 +203,16 @@ test('all-history Excel export: each month by its snapshot, legacy months by cur
   const rows = h.sheets['סיכום חודשי'];
   const august = rows.find(r => r[0] === 'M8 2026');
   const september = rows.find(r => r[0] === 'M9 2026');
-  // Legacy August falls back to current settings: 8h * 50 + 300 travel, 20% deductions.
-  assert.equal(august[8], 700);
-  assert.equal(august[9], 560);
+  // Legacy August falls back to current settings (7 regular + 1h at 125%):
+  // 7*50 + 62.5 + 300 travel = 712.5 gross, 20% deductions.
+  assert.equal(august[8], 712.5);
+  assert.equal(august[9], 570);
   // September keeps its frozen settings: 8h * 40 + 200, 10% deductions.
   assert.equal(september[8], 520);
   assert.equal(september[9], 468);
   const total = rows.find(r => r[0] === 'סה"כ הכל');
-  assert.equal(total[8], 1220);
-  assert.equal(total[9], 1028);
+  assert.equal(total[8], 1232.5);
+  assert.equal(total[9], 1038);
 });
 
 test('insights summary hours use each month snapshot (free-break allowance)', async () => {
