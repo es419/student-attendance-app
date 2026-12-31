@@ -1346,7 +1346,7 @@ input[type="time"]::-webkit-date-and-time-value {
     padding-inline: 4px;
   }
   .stat-label {
-    font-size: 9.5px;
+    font-size: 10.5px;
   }
   .stat-value {
     font-size: 14px;
@@ -1548,7 +1548,7 @@ main {
   font-size: 10px;
 }
 .comparison-diff {
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 700;
   line-height: 1.25;
 }
@@ -1563,7 +1563,7 @@ main {
 }
 .comparison-missing {
   color: var(--ink-faint);
-  font-size: 9.5px;
+  font-size: 10.5px;
 }
 .payslip-actions {
   display: flex;
@@ -3423,7 +3423,7 @@ html[data-accent="teal"] {
   left: 50%;
   transform: translateX(-50%);
   z-index: 650;
-  width: min(calc(100% - 28px), 580px);
+  width: min(calc(100% - 28px), 560px);
   padding: 15px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -3459,6 +3459,9 @@ html[data-accent="teal"] {
   position: absolute;
   left: 50%;
   bottom: var(--nav-clearance);
+  max-width: calc(100% - 32px);
+  box-sizing: border-box;
+  text-align: center;
   font-size: 14px;
   z-index: 900;
 }
@@ -3717,4 +3720,44 @@ html.keyboard-open .settings-drawer { max-height: calc(100% - 12px); }
   border-radius: 8px;
   padding: 10px;
   -webkit-user-select: text;
+}
+
+
+/* ---------- touch targets + desktop frame ---------- */
+/* Icon buttons keep their visual size; the tap area grows to 44px. */
+.icon-btn,
+.month-select button,
+.entry-editor-head button,
+.settings-close,
+.accent-swatch {
+  position: relative;
+}
+.icon-btn::after,
+.entry-editor-head button::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+}
+.month-select button::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.settings-close::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+.accent-swatch::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+}
+/* On wide screens the app column gets a quiet frame instead of
+   floating unseparated in the middle of the page. */
+@media (min-width: 700px) {
+  .app {
+    border-inline: 1px solid var(--border);
+    box-shadow: 0 0 48px rgba(0, 0, 0, 0.14);
+  }
 }
