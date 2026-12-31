@@ -13,12 +13,13 @@ Supabase ו־Telegram. הוא אינו תוכנית שכתוב: אין כאן fr
 
 ```text
 ┌──────────────────────────── דפדפן / PWA מותקנת ────────────────────────────┐
-│ index.html ── טוען CSS ו־12 סקריפטים בסדר קבוע (בלי מודולים, בלי bundler) │
+│ index.html ── טוען CSS ו־13 סקריפטים בסדר קבוע (בלי מודולים, בלי bundler) │
 │                                                                             │
 │ לוגיקה טהורה (UMD):  calc.js · planner.js · records.js · report.js        │
 │                      viewport.js                                            │
-│ שכבת אפליקציה:       app.js (מרכזי) + enhancements.js + planner-ui.js      │
-│                      updates.js + polish.js  (תלויים בגלובלים מ־app.js)    │
+│ שכבת אפליקציה:       state.js (הצהרות state משותף) + app.js (מרכזי)       │
+│                      enhancements.js + planner-ui.js + updates.js +        │
+│                      polish.js  (חולקים גלובלים; ראו חוזה state.js)         │
 │ מעטפת offline:       sw.js + manifest.json + release.js                     │
 │ ספריות מקומיות:      vendor/supabase.js (נטען מיד) · XLSX (נטען בעצלתיים) │
 └──────────────┬──────────────────────────────────────────────┬───────────────┘
@@ -42,7 +43,7 @@ Supabase ו־Telegram. הוא אינו תוכנית שכתוב: אין כאן fr
 
 | קובץ | תפקיד |
 |---|---|
-| `index.html` | מבנה המסך וטעינת כל הנכסים. טוען 12 סקריפטים בסדר קבוע (ראו למטה) ושני קבצי CSS. כתובות נכסים רבות נושאות `?v=<version>-b<build>` שמסונכרן על ידי סקריפט הגרסה. |
+| `index.html` | מבנה המסך וטעינת כל הנכסים. טוען 13 סקריפטים בסדר קבוע (ראו למטה) ושני קבצי CSS. כתובות נכסים רבות נושאות `?v=<version>-b<build>` שמסונכרן על ידי סקריפט הגרסה. |
 | `manifest.json` | הגדרות PWA: שם, אייקונים, `standalone`, RTL/עברית וקיצורי `?action=clockin` / `?action=clockout` (רק מסמנים כפתור; האישור נשאר בלחיצה ארוכה). |
 | `sw.js` | Service Worker: precache של מעטפת הגרסה (`APP_SHELL`), ניווט cache-first, `release.json` תמיד `no-store`, והצגת התראות push. עדכון ממתין לאישור משתמש — ראו "עדכון גרסה". |
 | `release.json` | **מקור האמת היחיד** לגרסה, בנייה, תאריך ורשימת שינויים. |
@@ -54,14 +55,46 @@ Supabase ו־Telegram. הוא אינו תוכנית שכתוב: אין כאן fr
 סדר טעינת הסקריפטים ב־`index.html` הוא חוזה, לא פרט קוסמטי:
 
 ```text
-vendor/supabase.js → calc.js → planner.js → planner-ui.js → release.js →
-records.js → report.js → enhancements.js → updates.js → viewport.js →
-app.js → polish.js
+vendor/supabase.js → calc.js → planner.js → state.js → planner-ui.js →
+release.js → records.js → report.js → enhancements.js → updates.js →
+viewport.js → app.js → polish.js
 ```
 
-חלק מהקבצים מגדירים פונקציות ומשתנים גלובליים שייקראו רק אחרי ש־`app.js`
-נטען ומאתחל את המצב. שינוי סדר, או הפיכה ל־`type="module"` / `defer`,
-עלול לשבור את האתחול בשקט.
+חלק מהקבצים מגדירים פונקציות שייקראו רק אחרי ש־`app.js` נטען ומאתחל
+את המצב. שינוי סדר, או הפיכה ל־`type="module"` / `defer`, עלול לשבור
+את האתחול בשקט. הסדר נאכף בבדיקה `tests/load-order.test.js`.
+
+### חוזה הגלובלים (`state.js`)
+
+הסקריפטים הקלאסיים חולקים scope גלובלי אחד, בלי מודולים. ההצהרות של
+ה־state המשותף והמשתנה מרוכזות ב־`state.js`, שנטען לפני `planner-ui.js`,
+`enhancements.js` ו־`app.js` — כך כל הצהרה מאותחלת לפני כל צרכן, והצרכנים
+קוראים/כותבים רק בתוך פונקציות ומטפלי אירועים, לא בזמן טעינה:
+
+- מצב ליבה: `settings`, `currentDate`, `monthData`, `payslipActual`,
+  `viewMode`, `activeTab`, `payslipOpen`, `activeSession`, `currentUserId`.
+- דגלי עסוק שחוצים קבצים: `shiftActionBusy`, `settingsSaving`
+  (נקראים ב־`isUpdateSafe` של `enhancements.js`).
+- מצב עורך/סינון/טיוטות ומחוון שמירה (הוצהר בעבר ב־`enhancements.js`):
+  `shiftSearch`, `shiftFilter`, `salaryDetailsOpen`, `entryOriginalDate`,
+  `entryEntrySnapshot`, `historyBusy`, `reportBusy`, `entrySaving`,
+  `settingsDirty`, `payslipDirty`, `payslipDraft`, `savePending`,
+  `lastSaveState`, `lastSavedAt`.
+- מצב מתכנן: `plannerOpen`, `plannerSaving` (הוצהר בעבר ב־`planner-ui.js`).
+
+`state.js` מכיל הצהרות בלבד — בלי DOM, רשת, אחסון או לוגיקה — עם אותם
+ערכי ברירת מחדל כמו קודם. הצהרה כפולה של שם מ־`state.js` בקובץ אחר היא
+`SyntaxError` שמפיל את כל העמוד; `tests/load-order.test.js` בודק שכל שם
+מוצהר פעם אחת בלבד, ב־`state.js`.
+
+מה **לא** עבר ל־`state.js`, במכוון: `monthChangeBusy`, `insightsRequestId`
+ו־`foregroundRefreshPromise` נשארים ב־`app.js`, כי `tests/reliability.test.js`
+מחלץ מקטעי `app.js` ב־`node:vm` בעיגון על ההצהרות האלה. קבועים ועזרים
+(`HE_MONTHS`, `TAG_LABELS`, `monthKey`, `$`, `DEFAULT_SETTINGS` וכדומה)
+נשארים ב־`app.js` — הם אינם state משתנה. `updates.js` ו־`polish.js` הם
+IIFE סגורים: `updates.js` נוגע רק ב־`window.AttendanceRelease`,
+ב־`window.isUpdateSafe` וב־`showToast` (עם בדיקת `typeof`), ו־`polish.js`
+אינו קורא או כותב גלובלים של האפליקציה.
 
 ### לוגיקה טהורה (UMD, בלי DOM ובלי רשת)
 
@@ -84,13 +117,14 @@ app.js → polish.js
 
 | קובץ | תפקיד |
 |---|---|
-| `app.js` (~2,600 שורות) | לב האפליקציה: התחברות Supabase, מצב גלובלי (משתמש, חודש, הגדרות, משמרת פעילה), קריאה/כתיבה של `kv_store`, רינדור מסכים ב־`innerHTML`, פעולות משמרת, הגדרות וייצוא. רוב הפונקציות והמשתנים שהקבצים האחרים משתמשים בהם מוגדרים כאן כגלובלים. |
-| `enhancements.js` | תוספות ממשק מעל `app.js`: חיווי שמירה/סנכרון, חיפוש וסינון, היסטוריית שינויים, השוואת תלוש, שכפול יום ועוד. קורא וכותב גלובלים מ־`app.js`. |
+| `state.js` | חוזה ה־state המשותף: הצהרות בלבד של המצב המשתנה ש־`app.js`, `enhancements.js` ו־`planner-ui.js` חולקים (ראו "חוזה הגלובלים" למעלה). נטען לפני שלושתם. |
+| `app.js` (~2,600 שורות) | לב האפליקציה: התחברות Supabase, קריאה/כתיבה של `kv_store`, רינדור מסכים ב־`innerHTML`, פעולות משמרת, הגדרות וייצוא. רוב הפונקציות שהקבצים האחרים משתמשים בהן מוגדרות כאן כגלובלים; ה־state המשותף מוצהר ב־`state.js`. |
+| `enhancements.js` | תוספות ממשק מעל `app.js`: חיווי שמירה/סנכרון, חיפוש וסינון, היסטוריית שינויים, השוואת תלוש, שכפול יום ועוד. קורא וכותב את ה־state מ־`state.js` ופונקציות מ־`app.js`. |
 | `planner-ui.js` | טופס תכנון ימי העבודה בהגדרות ורמז שעת היציאה במשמרת פעילה. משתמש ב־`AttendancePlanner` ובגלובלים (`settings`, `monthData`, `activeSession`). |
 | `updates.js` | צד הלקוח של עדכון גרסה: רישום ה־Service Worker, באנר "עדכון מוכן", בדיקת עדכונים ידנית, ושליחת `SKIP_WAITING` רק באישור משתמש וכשאין טיוטה פתוחה. |
 | `polish.js` | תנועה/אנימציות בלבד. לא קורא ולא כותב נתוני נוכחות; מכבד `prefers-reduced-motion`. |
 | `styles.css` (~3,700 שורות) | כל העיצוב העיקרי. קובץ ותיק עם שכבות היסטוריות; שינוי סדר כללים יכול לשנות מראה במסכים אחרים. |
-| `polish.css` | שכבת ליטוש נוספת מעל `styles.css`. שימו לב: הוא ו־`polish.js` נטענים עם `?v=1` קבוע, לא עם מספר הגרסה — שינוי בהם לא בהכרח יגיע למכשיר עם מעטפת ישנה עד עדכון גרסה/מטמון. |
+| `polish.css` | שכבת ליטוש נוספת מעל `styles.css`. נטען עם `?v=<version>-b<build>` כמו שאר נכסי המעטפת. |
 
 ### ספריות צד שלישי
 
@@ -105,7 +139,8 @@ app.js → polish.js
 | נתיב | תפקיד |
 |---|---|
 | `supabase/migrations/20260918_add_telegram_companion.sql` | טבלאות `telegram_links` ו־`telegram_link_codes` + RLS שלהן. |
-| `supabase/migrations/20260929_core_tables_rls.sql` | הפעלת RLS ומדיניות "שורה של המשתמש בלבד" על `kv_store`, `push_subscriptions`, `break_reminders`. אידמפוטנטי. שימו לב: המיגרציות בריפו **אינן יוצרות** את טבלאות הליבה עצמן — הן מניחות שהן כבר קיימות בפרויקט. |
+| `supabase/migrations/20260928_core_tables_schema.sql` | יצירה אידמפוטנטית של טבלאות הליבה `kv_store`, `push_subscriptions`, `break_reminders` (כולל unique ומפתחות זרים) והפעלת RLS. |
+| `supabase/migrations/20260929_core_tables_rls.sql` | הפעלת RLS ומדיניות "שורה של המשתמש בלבד" על `kv_store`, `push_subscriptions`, `break_reminders`. אידמפוטנטי. |
 | `supabase/functions/attendance-telegram/index.ts` | בוט Telegram כ־Edge Function (Deno/TypeScript). קורא וכותב אותם מפתחות `kv_store` כמו האפליקציה. |
 | `supabase/config.toml` | הגדרת פרויקט Supabase מקומית. |
 | `TELEGRAM_SETUP.md`, `setup-telegram-webhook.ps1` | הוראות/סקריפט חיבור הבוט. |
@@ -302,9 +337,12 @@ offline ועלול לשבור את שלמות העדכון.
   כסף אמיתיים; כל שינוי חישוב מחייב בדיקת יחידה.
 - **בלי framework/bundler:** לא להכניס React/Vite/webpack וכדומה כשינוי
   צדדי. המעבר, אם יוחלט, הוא פרויקט נפרד עם תוכנית מעבר ל־SW ולנתונים.
-- **סדר סקריפטים וגלובלים:** `enhancements.js`, `planner-ui.js`,
-  `updates.js`, `polish.js` תלויים בגלובלים מ־`app.js`. הוצאת פונקציה
-  לקובץ חדש מחייבת בדיקת סדר טעינה ובדיקת דפדפן.
+- **סדר סקריפטים וגלובלים:** ה־state המשותף מוצהר ב־`state.js` ונטען
+  לפני הצרכנים; הפונקציות המשותפות עדיין ב־`app.js`. לא להצהיר מחדש שם
+  מ־`state.js` בקובץ אחר, ולא להזיז את `monthChangeBusy` /
+  `insightsRequestId` / `foregroundRefreshPromise` מ־`app.js` בלי לעדכן
+  את עיגוני ה־`vm` ב־`tests/reliability.test.js`. הוצאת פונקציה לקובץ
+  חדש מחייבת בדיקת סדר טעינה ובדיקת דפדפן.
 - **חוזה viewport:** לא לגזור גובה מ־`screen.height`/`100lvh`/דגם מכשיר.
 - **סודות וטוקנים:** לא בקוד, לא במסמכים, לא בצילומי מסך.
 - **בדיקות מול חשבון חי:** בדיקות משתמשות בחשבון מדומה בלבד. לא מריצים
@@ -312,12 +350,12 @@ offline ועלול לשבור את שלמות העדכון.
 
 ## חוב מבני ידוע (לתכנון שלבים הבאים)
 
-- `app.js` מרכז מצב, רשת ורינדור בקובץ אחד גדול; הקבצים שסביבו חולקים
-  גלובלים בלי גבול מודולרי.
-- `styles.css` גדול ורב־שכבתי, ו־`polish.css`/`polish.js` מוסיפים שכבה
-  נוספת עם גרסת נכס קבועה (`?v=1`).
+- `app.js` מרכז רשת ורינדור בקובץ אחד גדול. ה־state המשותף מוצהר
+  ב־`state.js`, אבל הפונקציות המשותפות עדיין גלובלים מ־`app.js` בלי
+  גבול מודולרי, ושלוש הצהרות נשארו ב־`app.js` בגלל עיגוני בדיקות `vm`.
+- `styles.css` גדול ורב־שכבתי, ו־`polish.css`/`polish.js` מוסיפים שכבה נוספת.
 - כתיבה בו־זמנית ממכשירים/בוט אינה אטומית (קריאה־שינוי־כתיבה של JSON).
-- טבלאות הליבה של Supabase אינן נוצרות מהמיגרציות שבריפו; שחזור פרויקט
-  מאפס דורש גם את הסכמה החיה מהדשבורד.
+- שחזור פרויקט Supabase מאפס דורש הרצת המיגרציות לפי סדר; מיזוג
+  ל־GitHub אינו מריץ אותן.
 - הבדיקות אינן מחליפות בדיקת iPhone אמיתי (PWA מותקנת) או בדיקה מול
   חשבון Supabase חי.

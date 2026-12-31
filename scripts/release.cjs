@@ -9,7 +9,7 @@ function update(file,transform){const p=path.join(root,file),old=fs.existsSync(p
 // Every JS/CSS asset loaded by index.html must be listed here, so a release
 // bump changes its URL and no file can silently stay on a stale cache.
 // tests/sw.test.js fails if index.html and the service worker shell drift.
-const versionedAssets=['styles.css','polish.css','vendor/supabase.js','calc.js','planner.js','planner-ui.js','release.js','records.js','report.js','enhancements.js','updates.js','viewport.js','app.js','polish.js'];
+const versionedAssets=['styles.css','polish.css','vendor/supabase.js','calc.js','planner.js','state.js','planner-ui.js','release.js','records.js','report.js','enhancements.js','updates.js','viewport.js','app.js','polish.js'];
 const versionedPattern=new RegExp(`((?:${versionedAssets.map(a=>a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')})\\?v=)[^"']+`,'g');
 function versionAssets(s){return s.replace(versionedPattern,`$1${key}`);}
 update('release.js',()=>generated);

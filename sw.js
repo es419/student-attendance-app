@@ -14,6 +14,7 @@ const APP_SHELL = [
   './app.js?v=2.1.0-b36',
   './polish.js?v=2.1.0-b36',
   './planner.js?v=2.1.0-b36',
+  './state.js?v=2.1.0-b36',
   './planner-ui.js?v=2.1.0-b36',
   './vendor/supabase.js?v=2.1.0-b36',
   './manifest.json',
