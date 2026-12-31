@@ -255,7 +255,7 @@ test('break reminder: same lead time, threshold and message on both sides', () =
   assert.ok(leads.every((lead) => lead === leads[0]),
     `break-reminder lead times drifted: ${leads.join(', ')}`);
   const message = `עוד${leads[0]}דקותוההפסקהשלך(\${freeBreakMinutes}דק')מסתיימת`;
-  assert.ok(norm(appPart).replace('settings.freeBreakMinutes', 'freeBreakMinutes').includes(message));
+  assert.ok(norm(appPart).replaceAll('settings.freeBreakMinutes', 'freeBreakMinutes').includes(message));
   assert.ok(norm(botPart).includes(message));
 });
 
