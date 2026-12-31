@@ -2038,12 +2038,43 @@ async function onAddEntry(ev){
   if(note) entry.note = note;
   if(type === 'work' && entryTagValue) entry.tag = entryTagValue;
   try{
-    await mutateMonth(date.slice(0, 7), m => {
-      const existing=m.days[date]||null;
-      if(entryOriginalDate!==date && existing) throw Object.assign(new Error('Existing date'),{userMessage:'כבר קיים רישום לתאריך הזה. פתח אותו לעריכה.'});
-      if(entryOriginalDate===date && !AttendanceRecords.equal(existing,entryEntrySnapshot)) throw Object.assign(new Error('Entry changed'),{userMessage:'הרישום השתנה במכשיר אחר. פתח אותו מחדש לפני שמירה.'});
-      m.days[date] = entry;
-    });
+    // Moving an existing entry to a new date must remove the original record
+    // in the same save, otherwise the shift is duplicated (and paid twice).
+    const movingFrom = (entryOriginalDate && entryOriginalDate !== date && entryEntrySnapshot)
+      ? entryOriginalDate : null;
+    const changedElsewhere = () => Object.assign(new Error('Entry changed'),
+      { userMessage:'הרישום השתנה במכשיר אחר. פתח אותו מחדש לפני שמירה.' });
+    if(movingFrom && movingFrom.slice(0, 7) === date.slice(0, 7)){
+      // Same month: add + delete in one atomic month write.
+      await mutateMonth(date.slice(0, 7), m => {
+        if(m.days[date]) throw Object.assign(new Error('Existing date'),{userMessage:'כבר קיים רישום לתאריך הזה. פתח אותו לעריכה.'});
+        if(!AttendanceRecords.equal(m.days[movingFrom] || null, entryEntrySnapshot)) throw changedElsewhere();
+        delete m.days[movingFrom];
+        m.days[date] = entry;
+      });
+    }else{
+      await mutateMonth(date.slice(0, 7), m => {
+        const existing=m.days[date]||null;
+        if(entryOriginalDate!==date && existing) throw Object.assign(new Error('Existing date'),{userMessage:'כבר קיים רישום לתאריך הזה. פתח אותו לעריכה.'});
+        if(entryOriginalDate===date && !AttendanceRecords.equal(existing,entryEntrySnapshot)) throw changedElsewhere();
+        m.days[date] = entry;
+      });
+      if(movingFrom){
+        // Cross-month move: the new record is saved first so a failure here
+        // can never lose the shift; roll it back if the original cannot go.
+        try{
+          await mutateMonth(movingFrom.slice(0, 7), m => {
+            if(!AttendanceRecords.equal(m.days[movingFrom] || null, entryEntrySnapshot)) throw changedElsewhere();
+            delete m.days[movingFrom];
+          });
+        }catch(moveError){
+          await mutateMonth(date.slice(0, 7), m => {
+            if(AttendanceRecords.equal(m.days[date] || null, entry)) delete m.days[date];
+          }).catch(() => {});
+          throw moveError;
+        }
+      }
+    }
     if(editorResolvesSession && activeSession) await closeActiveSession(activeSession);
     editorResolvesSession = false;
     if(date.slice(0, 7) !== monthKey(currentDate)){
