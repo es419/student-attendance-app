@@ -42,10 +42,10 @@ const server=http.createServer((req,res)=>{
               selected:nav.querySelector('.active')?.dataset.tab};
           });
           assert.ok(g.appBottom<=g.fixedBottom+1,'app never extends beyond fixed viewport');
-          assert.ok(g.safeGap>=7&&g.navBottom<=g.appBottom,'entire pill inside app');
-          assert.ok(g.h>=58&&g.h<=62&&g.w<=341,'compact dimensions');
-          assert.ok(Math.abs(g.scrollBottom-g.appBottom)<=1&&g.scrollBottom>g.navBottom,'scroll surface fills app behind floating pill');
-          assert.ok(g.hit,'both edges of pill can be hit-tested');
+          assert.ok(Math.abs(g.safeGap)<=1,'bar anchored to the app bottom edge, no floating gap');
+          assert.ok(g.h>=54&&g.h<=58&&Math.abs(g.w-Math.min(viewport.width,560))<=1,'full-width bar dimensions');
+          assert.ok(Math.abs(g.scrollBottom-g.appBottom)<=1,'scroll surface fills app behind the bar');
+          assert.ok(g.hit,'both edges of the bar can be hit-tested');
           assert.equal(g.transform,'none');assert.equal(g.selected,tab);
         }
       }
