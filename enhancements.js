@@ -1,5 +1,5 @@
-let shiftSearch='',shiftFilter='all',salaryDetailsOpen=false,entryOriginalDate=null,entryEntrySnapshot=null,historyBusy=false,reportBusy=false,entrySaving=false,settingsDirty=false,payslipDirty=false,payslipDraft=null;
-let savePending=0,lastSaveState='idle',lastSavedAt=null;
+// Shared state used here (shiftSearch, entrySaving, payslipDirty,
+// savePending, ...) is declared in state.js, loaded before this file.
 function beginSave(){savePending++;lastSaveState='saving';updateSyncUI();}
 function endSave(ok){savePending=Math.max(0,savePending-1);lastSaveState=ok?'saved':'error';if(ok)lastSavedAt=new Date();updateSyncUI();}
 function updateSyncUI(){

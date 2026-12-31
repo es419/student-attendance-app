@@ -1,6 +1,5 @@
 // Planning never writes attendance entries or changes pay calculations.
-let plannerOpen = false;
-let plannerSaving = false;
+// plannerOpen / plannerSaving are declared in state.js (shared with app.js).
 const PLAN_DAYS = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
 function buildPlanner(){
   const p=AttendancePlanner.normalize(settings.workPlan), today=todayStr();

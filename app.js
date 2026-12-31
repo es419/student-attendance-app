@@ -44,15 +44,8 @@ const DEFAULT_SETTINGS = {
   ]
 };
 
-let settings = null;
-let currentDate = new Date();
-let monthData = { days: {} }; // { "YYYY-MM-DD": { type, in, out, brk } }
-let payslipActual = { gross: null, net: null };
-let viewMode = 'list'; // 'calendar' | 'list'
-let activeTab = 'today'; // 'today' | 'shifts' | 'insights'
-let payslipOpen = false;
-let activeSession = null; // { date, checkIn, breaks:[{start,end|null}] } — persisted while a shift is running
-let currentUserId = null;
+// Shared mutable state (settings, currentDate, monthData, activeSession,
+// currentUserId, ...) is declared in state.js, loaded before this file.
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -765,7 +758,6 @@ function isOnBreak(){
   return !last.end;
 }
 
-let shiftActionBusy = false;
 let earlierEntryDraft = null;
 let editorResolvesSession = false; // the entry editor is being used to close a forgotten shift
 
@@ -2157,7 +2149,7 @@ async function changeMonth(delta){
 
 // ---- settings drawer ----
 let settingsDraft = null;
-let settingsSaving = false;
+// settingsSaving is declared in state.js (read by enhancements.js).
 function renderDeductionRows(){
   const wrap = $('#deductionsSettings');
   const draft = settingsDraft || settings;
