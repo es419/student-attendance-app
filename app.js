@@ -1,6 +1,23 @@
 const SUPABASE_URL = 'https://ojzemdselyxxscbbvssm.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_IVQ2kJsIMv7nA-PxZkK23A_FkTbXkeZ';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Password-recovery links land back here with type=recovery (implicit flow:
+// in the hash; PKCE: in the query). Capture it now, before supabase-js
+// parses and strips the URL, so bootstrap can show "set a new password"
+// instead of silently opening the app on the recovery session. An expired
+// link comes back with error params instead of a session.
+const authReturnParams = (() => {
+  try{
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const query = new URLSearchParams(window.location.search);
+    return {
+      isRecovery: hash.get('type') === 'recovery' || query.get('type') === 'recovery',
+      hasError: Boolean(hash.get('error') || query.get('error'))
+    };
+  }catch(e){
+    return { isRecovery: false, hasError: false };
+  }
+})();
 const VAPID_PUBLIC_KEY = 'BAevMi3SdJM6bns7zX37-eFKmfHK_e7zdq4v4uEth0s-xi56IDqntJjZYky4bRJKTxvcv4A8m_R1Fs-oRV_MYxc';
 
 // Load the Excel export library only when actually needed, instead of on every page visit
@@ -531,10 +548,13 @@ async function kvDelete(key){
 }
 
 // ---- Telegram companion ----
+const TELEGRAM_LINK_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const TELEGRAM_LINK_CODE_LENGTH = 12;
 function makeTelegramLinkCode(){
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const bytes = new Uint8Array(8);
+  const alphabet = TELEGRAM_LINK_CODE_ALPHABET;
+  const bytes = new Uint8Array(TELEGRAM_LINK_CODE_LENGTH);
   crypto.getRandomValues(bytes);
+  // 32-char alphabet: byte % 32 is uniform, no modulo bias.
   return Array.from(bytes, b => alphabet[b % alphabet.length]).join('');
 }
 
@@ -2378,7 +2398,7 @@ $('#resetData').addEventListener('click', async () => {
 // Viewport and keyboard geometry are owned by viewport.js.
 
 // ---- auth + startup ----
-let authMode = 'signin'; // 'signin' | 'signup'
+let authMode = 'signin'; // 'signin' | 'signup' | 'recovery' (set a new password)
 let appStarted = false;
 let shiftTimerInterval = null;
 let loaderVisible = true;
@@ -2421,16 +2441,66 @@ function setAuthInfo(msg){
 }
 
 function updateAuthModeUI(){
-  $('#authSubmitBtn').textContent = authMode === 'signin' ? 'התחברות' : 'הרשמה';
+  const recovery = authMode === 'recovery';
+  $('#authSub').textContent = recovery ? 'בחר סיסמה חדשה לחשבון שלך' : 'התחברות לחשבון האישי שלך';
+  $('#authEmailLabel').hidden = recovery;
+  // A hidden required email would block submit in recovery mode.
+  $('#authEmail').required = !recovery;
+  $('#authPasswordLabelText').textContent = recovery ? 'סיסמה חדשה' : 'סיסמה';
+  $('#authSubmitBtn').textContent = recovery ? 'שמירת סיסמה חדשה' : (authMode === 'signin' ? 'התחברות' : 'הרשמה');
+  $('#authToggleMode').hidden = recovery;
   $('#authToggleMode').textContent = authMode === 'signin' ? 'אין לך חשבון? הרשמה' : 'כבר יש לך חשבון? התחברות';
+  $('#authForgotPassword').hidden = authMode !== 'signin';
   $('#authPassword').setAttribute('autocomplete', authMode === 'signin' ? 'current-password' : 'new-password');
   setAuthError(null);
   setAuthInfo(null);
 }
 
+function enterPasswordRecovery(){
+  if(authMode === 'recovery') return;
+  authMode = 'recovery';
+  updateAuthModeUI();
+  showAuthScreen();
+  setAuthInfo('הקישור אומת. הזן סיסמה חדשה כדי להשלים את האיפוס.');
+  // The recovery token should not linger in the address bar / history.
+  try{ window.history.replaceState(null, '', window.location.pathname); }catch(e){ /* history unavailable */ }
+  $('#authPassword').focus();
+}
+
 $('#authToggleMode').addEventListener('click', () => {
   authMode = authMode === 'signin' ? 'signup' : 'signin';
   updateAuthModeUI();
+});
+
+$('#authForgotPassword').addEventListener('click', async () => {
+  setAuthError(null);
+  setAuthInfo(null);
+  const email = $('#authEmail').value.trim();
+  if(!email){
+    setAuthError('הזן את האימייל של החשבון ואז לחץ שוב על "שכחתי סיסמה".');
+    $('#authEmail').focus();
+    return;
+  }
+  const btn = $('#authForgotPassword');
+  btn.disabled = true;
+  try{
+    // Back to this app (origin + path works for GitHub Pages subpaths too).
+    // The exact URL must also be allow-listed in the Supabase dashboard
+    // (Authentication -> URL Configuration -> Redirect URLs); if it is not,
+    // Supabase falls back to the configured Site URL.
+    const redirectTo = /^https?:$/.test(window.location.protocol)
+      ? window.location.origin + window.location.pathname
+      : undefined;
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+    if(error) throw error;
+    // Deliberately identical whether or not the account exists.
+    setAuthInfo('אם קיים חשבון עם האימייל הזה, נשלח אליו קישור לאיפוס סיסמה. בדוק את תיבת הדואר (גם בספאם).');
+  }catch(e){
+    console.error('resetPasswordForEmail error', e);
+    setAuthError('לא הצלחנו לשלוח קישור כרגע. נסה שוב בעוד כמה דקות.');
+  }finally{
+    btn.disabled = false;
+  }
 });
 
 $('#authForm').addEventListener('submit', async (ev) => {
@@ -2442,7 +2512,19 @@ $('#authForm').addEventListener('submit', async (ev) => {
   const btn = $('#authSubmitBtn');
   btn.disabled = true;
   try{
-    if(authMode === 'signin'){
+    if(authMode === 'recovery'){
+      const { error } = await supabaseClient.auth.updateUser({ password });
+      if(error) throw error;
+      authMode = 'signin';
+      updateAuthModeUI();
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      // PASSWORD_RECOVERY can arrive after the app already started on the
+      // recovery session; startApp() would early-return, so just reveal it.
+      if(session && appStarted && currentUserId === session.user.id) revealApp();
+      else if(session) await startApp(session);
+      else showAuthScreen();
+      showToast('הסיסמה עודכנה');
+    } else if(authMode === 'signin'){
       const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
       if(error) throw error;
     } else {
@@ -2455,7 +2537,13 @@ $('#authForm').addEventListener('submit', async (ev) => {
       }
     }
   }catch(e){
-    setAuthError(e.message || 'שגיאה, נסה שוב');
+    if(authMode === 'recovery'){
+      authMode = 'signin';
+      updateAuthModeUI();
+      setAuthError('לא הצלחנו לעדכן את הסיסמה. ייתכן שהקישור פג תוקף — בקש קישור חדש דרך "שכחתי סיסמה".');
+    }else{
+      setAuthError(e.message || 'שגיאה, נסה שוב');
+    }
   }finally{
     btn.disabled = false;
   }
@@ -2546,6 +2634,7 @@ function resetSignedOutState(){
   $('#drawerOverlay').hidden = true;
   earlierEntryDraft = null;
   appStarted = false;
+  updateAuthModeUI();
   settings = null;
   monthData = { days:{} };
   activeSession = null;
@@ -2587,17 +2676,36 @@ async function bootstrap(){
   updateAuthModeUI();
   showDataLoader();
 
+  supabaseClient.auth.onAuthStateChange((event, nextSession) => {
+    if(event === 'PASSWORD_RECOVERY'){
+      enterPasswordRecovery();
+      return;
+    }
+    if(event === 'INITIAL_SESSION') return;
+    if(!nextSession){
+      if(authMode === 'recovery') authMode = 'signin';
+      return resetSignedOutState();
+    }
+    // While a new password is being set, the recovery session must not
+    // open the app behind the form.
+    if(authMode === 'recovery') return;
+    void startApp(nextSession);
+  });
+
   const { data: { session }, error } = await supabaseClient.auth.getSession();
   if(error) console.error('getSession error', error);
 
-  if(session) await startApp(session);
-  else resetSignedOutState();
-
-  supabaseClient.auth.onAuthStateChange((event, nextSession) => {
-    if(event === 'INITIAL_SESSION') return;
-    if(!nextSession) return resetSignedOutState();
-    void startApp(nextSession);
-  });
+  if(session && authReturnParams.isRecovery){
+    enterPasswordRecovery();
+  }else if(session){
+    await startApp(session);
+  }else{
+    resetSignedOutState();
+    if(authReturnParams.hasError){
+      setAuthError('הקישור לא תקף או שפג תוקפו. בקש קישור חדש דרך "שכחתי סיסמה".');
+      try{ window.history.replaceState(null, '', window.location.pathname); }catch(e){ /* history unavailable */ }
+    }
+  }
 }
 
 initEnhancements();
