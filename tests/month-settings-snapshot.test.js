@@ -98,7 +98,7 @@ test('summary calculation uses the month snapshot, not current settings', () => 
 
   const legacy = { days: clone(oneDay) };
   const legacyCalc = C.computeMonth(legacy, C.settingsForMonth(legacy, newSettings));
-  assert.equal(legacyCalc.hoursGross, 400); // fallback: current rate 50
+  assert.equal(legacyCalc.hoursGross, 412.5); // fallback: current settings (7 regular + 1h at 125%, rate 50)
 });
 
 // Runs the real mutateMonth against an in-memory kv store.
