@@ -166,11 +166,7 @@ details.set-group > summary {
     transform 0.38s var(--polish-spring);
 }
 
-/* Focus stays visible and calm for keyboard users. */
-:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--teal, #2b8a86) 70%, transparent);
-  outline-offset: 2px;
-}
+/* Focus outline comes from styles.css (brass) — one focus color app-wide. */
 
 @media (prefers-reduced-motion: reduce) {
   .polish-skeleton span,
