@@ -13,7 +13,7 @@ Supabase ו־Telegram. הוא אינו תוכנית שכתוב: אין כאן fr
 
 ```text
 ┌──────────────────────────── דפדפן / PWA מותקנת ────────────────────────────┐
-│ index.html ── טוען CSS ו־13 סקריפטים בסדר קבוע (בלי מודולים, בלי bundler) │
+│ index.html ── טוען CSS ו־14 סקריפטים בסדר קבוע (בלי מודולים, בלי bundler) │
 │                                                                             │
 │ לוגיקה טהורה (UMD):  calc.js · planner.js · records.js · report.js        │
 │                      viewport.js                                            │
@@ -43,7 +43,7 @@ Supabase ו־Telegram. הוא אינו תוכנית שכתוב: אין כאן fr
 
 | קובץ | תפקיד |
 |---|---|
-| `index.html` | מבנה המסך וטעינת כל הנכסים. טוען 13 סקריפטים בסדר קבוע (ראו למטה) ושני קבצי CSS. כתובות נכסים רבות נושאות `?v=<version>-b<build>` שמסונכרן על ידי סקריפט הגרסה. |
+| `index.html` | מבנה המסך וטעינת כל הנכסים. טוען 14 סקריפטים בסדר קבוע (ראו למטה) ושני קבצי CSS. כתובות נכסים רבות נושאות `?v=<version>-b<build>` שמסונכרן על ידי סקריפט הגרסה. |
 | `manifest.json` | הגדרות PWA: שם, אייקונים, `standalone`, RTL/עברית וקיצורי `?action=clockin` / `?action=clockout` (רק מסמנים כפתור; האישור נשאר בלחיצה ארוכה). |
 | `sw.js` | Service Worker: precache של מעטפת הגרסה (`APP_SHELL`), ניווט cache-first, `release.json` תמיד `no-store`, והצגת התראות push. עדכון ממתין לאישור משתמש — ראו "עדכון גרסה". |
 | `release.json` | **מקור האמת היחיד** לגרסה, בנייה, תאריך ורשימת שינויים. |
@@ -57,7 +57,7 @@ Supabase ו־Telegram. הוא אינו תוכנית שכתוב: אין כאן fr
 ```text
 vendor/supabase.js → calc.js → planner.js → state.js → planner-ui.js →
 release.js → records.js → report.js → enhancements.js → updates.js →
-viewport.js → app.js → polish.js
+viewport.js → push-reminders.js → app.js → polish.js
 ```
 
 חלק מהקבצים מגדירים פונקציות שייקראו רק אחרי ש־`app.js` נטען ומאתחל
@@ -118,7 +118,8 @@ IIFE סגורים: `updates.js` נוגע רק ב־`window.AttendanceRelease`,
 | קובץ | תפקיד |
 |---|---|
 | `state.js` | חוזה ה־state המשותף: הצהרות בלבד של המצב המשתנה ש־`app.js`, `enhancements.js` ו־`planner-ui.js` חולקים (ראו "חוזה הגלובלים" למעלה). נטען לפני שלושתם. |
-| `app.js` (~2,600 שורות) | לב האפליקציה: התחברות Supabase, קריאה/כתיבה של `kv_store`, רינדור מסכים ב־`innerHTML`, פעולות משמרת, הגדרות וייצוא. רוב הפונקציות שהקבצים האחרים משתמשים בהן מוגדרות כאן כגלובלים; ה־state המשותף מוצהר ב־`state.js`. |
+| `push-reminders.js` | התראות push ותזכורות נוכחות: רישום Service Worker, מנוי/ביטול push, תזכורת הפסקה, תזכורות כניסה/יציאה וניקוי תזכורות קבלת קהל שפרשו. חולץ מ־`app.js` בשלב 5א בלי שינוי התנהגות; נטען מיד לפני `app.js` ומשתמש בגלובלים שלו בזמן קריאה בלבד. |
+| `app.js` (~2,450 שורות) | לב האפליקציה: התחברות Supabase, קריאה/כתיבה של `kv_store`, רינדור מסכים ב־`innerHTML`, פעולות משמרת, הגדרות וייצוא. רוב הפונקציות שהקבצים האחרים משתמשים בהן מוגדרות כאן כגלובלים; ה־state המשותף מוצהר ב־`state.js`. |
 | `enhancements.js` | תוספות ממשק מעל `app.js`: חיווי שמירה/סנכרון, חיפוש וסינון, היסטוריית שינויים, השוואת תלוש, שכפול יום ועוד. קורא וכותב את ה־state מ־`state.js` ופונקציות מ־`app.js`. |
 | `planner-ui.js` | טופס תכנון ימי העבודה בהגדרות ורמז שעת היציאה במשמרת פעילה. משתמש ב־`AttendancePlanner` ובגלובלים (`settings`, `monthData`, `activeSession`). |
 | `updates.js` | צד הלקוח של עדכון גרסה: רישום ה־Service Worker, באנר "עדכון מוכן", בדיקת עדכונים ידנית, ושליחת `SKIP_WAITING` רק באישור משתמש וכשאין טיוטה פתוחה. |
@@ -301,7 +302,7 @@ IIFE סגורים: `updates.js` נוגע רק ב־`window.AttendanceRelease`,
 |---|---|---|
 | חישובי משמרת/שכר, `MAX_SHIFT_MINUTES` (16 שעות), `timeToMinutes`/`minutesBetween`, דקות הפסקה, חריגת הפסקה מעבר למכסה הפטורה, יום מחלה | `calc.js` | `index.ts`: אותם קבועים ופונקציות (`breakMinutes`, `dayHours`) |
 | ברירות מחדל של הגדרות (`DEFAULT_SETTINGS`) | `app.js` | תת־קבוצה שהבוט צריך: שכר/שעות/תקרה/הפסקה ותזכורות יציאה |
-| תזכורת הפסקה (10 דקות לפני סוף המכסה הפטורה) והודעות תזכורת נוכחות | `app.js` | `scheduleBreakReminder` / `ATTENDANCE_REMINDER_MESSAGES` בבוט |
+| תזכורת הפסקה (10 דקות לפני סוף המכסה הפטורה) והודעות תזכורת נוכחות | `push-reminders.js` | `scheduleBreakReminder` / `ATTENDANCE_REMINDER_MESSAGES` בבוט |
 
 **הכלל:** שינוי כלל משמרת, קבוע זמן או ברירת מחדל משותפת נעשה
 **בשני הצדדים באותו PR** — `calc.js`/`app.js` וגם

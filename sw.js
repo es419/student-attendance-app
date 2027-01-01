@@ -11,6 +11,7 @@ const APP_SHELL = [
   './updates.js?v=2.2.0-b37',
   './calc.js?v=2.2.0-b37',
   './viewport.js?v=2.2.0-b37',
+  './push-reminders.js?v=2.2.0-b37',
   './app.js?v=2.2.0-b37',
   './polish.js?v=2.2.0-b37',
   './planner.js?v=2.2.0-b37',

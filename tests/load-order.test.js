@@ -22,6 +22,7 @@ const EXPECTED_ORDER = [
   'enhancements.js',
   'updates.js',
   'viewport.js',
+  'push-reminders.js',
   'app.js',
   'polish.js'
 ];
@@ -34,6 +35,7 @@ test('index.html loads scripts in the contracted order', () => {
   assert.ok(scripts.indexOf('state.js') < scripts.indexOf('planner-ui.js'));
   assert.ok(scripts.indexOf('state.js') < scripts.indexOf('enhancements.js'));
   assert.ok(scripts.indexOf('state.js') < scripts.indexOf('app.js'));
+  assert.ok(scripts.indexOf('push-reminders.js') < scripts.indexOf('app.js'));
 });
 
 // Every name state.js owns. Each must be declared exactly once across the
@@ -51,7 +53,7 @@ const SHARED_STATE = [
 ];
 
 test('shared state is declared once, in state.js only', () => {
-  const files = ['state.js', 'app.js', 'enhancements.js', 'planner-ui.js', 'updates.js', 'polish.js'];
+  const files = ['state.js', 'push-reminders.js', 'app.js', 'enhancements.js', 'planner-ui.js', 'updates.js', 'polish.js'];
   for (const name of SHARED_STATE) {
     const declaration = new RegExp(`^(?:let|const|var)\\s+${name}\\b`, 'm');
     const owners = files.filter(file => declaration.test(read(file)));
