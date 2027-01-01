@@ -107,18 +107,20 @@ const appDefaults = topLevelEntries(extractBlock(appSource, 'const DEFAULT_SETTI
 const botDefaults = topLevelEntries(extractBlock(botSource, 'const DEFAULT_SETTINGS ='));
 
 // Settings both sides must agree on. Adding a key to both sides means adding
-// it here deliberately; the overlap test below enforces that.
+// it here deliberately; the overlap test below enforces that. deductions and
+// additions are shared since the per-month settings snapshot: a month record
+// created by the bot must freeze the same defaults the app would have.
 const SHARED_SETTING_KEYS = [
   'hourlyRate', 'regularHours', 'sickDayHours', 'ot125Hours', 'monthlyCap',
   'freeBreakMinutes', 'attendanceRemindersEnabled', 'checkOutReminderTime',
-  'checkOutRepeatMinutes'
+  'checkOutRepeatMinutes', 'deductions', 'additions'
 ];
 // Known one-sided defaults (intentional, documented in ARCHITECTURE.md):
-// app-only UI/payroll/cap-warning settings the bot never reads, and a bot-only
+// app-only UI/cap-warning settings the bot never reads, and a bot-only
 // checkInReminderTime that nothing currently uses (check-in reminders are
 // disabled in the app; the bot only defines the default).
 const APP_ONLY_SETTING_KEYS = [
-  'accentColor', 'additions', 'capWarnHours', 'deductions', 'hoursFormat', 'themeMode'
+  'accentColor', 'capWarnHours', 'hoursFormat', 'themeMode'
 ];
 const BOT_ONLY_SETTING_KEYS = ['checkInReminderTime'];
 
@@ -277,4 +279,20 @@ test('attendance reminder messages and check-out fallback/repeat agree', () => {
     'async function performAction('));
   assert.ok(botPart.indexOf('if(deltaMinutes>0)') >= 0);
   assert.ok(botPart.indexOf('if(deltaMinutes>0)') < botPart.indexOf('if(repeatMinutes>0)'));
+});
+
+test('settings snapshot: same frozen fields and creation-only rule on both sides', () => {
+  const fields = (source) => {
+    const match = source.match(/SETTINGS_SNAPSHOT_FIELDS\s*=\s*\[([^\]]*)\]/);
+    assert.ok(match, 'SETTINGS_SNAPSHOT_FIELDS not found');
+    return [...match[1].matchAll(/'([A-Za-z]+)'|"([A-Za-z]+)"/g)].map(m => m[1] || m[2]);
+  };
+  assert.deepEqual(fields(botSource), fields(calcSource));
+  // Both sides attach the snapshot only to a brand-new month record and never
+  // overwrite/backfill an existing one.
+  assert.ok(appNorm.includes('if(!saved)AttendanceCalc.attachSettingsSnapshot(latest,settings)'));
+  assert.ok(botNorm.includes('if(isNewMonth&&monthData.settingsSnapshot===undefined)'));
+  // Both sides read a month through its snapshot with a current-settings fallback.
+  assert.ok(appNorm.includes('AttendanceCalc.settingsForMonth(md,settings)'));
+  assert.ok(botNorm.includes('settingsForMonth(state.monthData,state.settings)'));
 });
