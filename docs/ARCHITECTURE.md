@@ -141,6 +141,7 @@ IIFE סגורים: `updates.js` נוגע רק ב־`window.AttendanceRelease`,
 | `supabase/migrations/20260918_add_telegram_companion.sql` | טבלאות `telegram_links` ו־`telegram_link_codes` + RLS שלהן. |
 | `supabase/migrations/20260928_core_tables_schema.sql` | יצירה אידמפוטנטית של טבלאות הליבה `kv_store`, `push_subscriptions`, `break_reminders` (כולל unique ומפתחות זרים) והפעלת RLS. |
 | `supabase/migrations/20260929_core_tables_rls.sql` | הפעלת RLS ומדיניות "שורה של המשתמש בלבד" על `kv_store`, `push_subscriptions`, `break_reminders`. אידמפוטנטי. |
+| `supabase/migrations/20270101_telegram_link_rate_limit.sql` | טבלת `telegram_link_attempts` + פונקציות rate limit לניסיונות `/link` כושלים (service role בלבד, בלי policies). אידמפוטנטי; מיזוג לא מריץ אותה — צריך הרצה ידנית + פריסה מחדש של הבוט. |
 | `supabase/functions/attendance-telegram/index.ts` | בוט Telegram כ־Edge Function (Deno/TypeScript). קורא וכותב אותם מפתחות `kv_store` כמו האפליקציה. |
 | `supabase/config.toml` | הגדרת פרויקט Supabase מקומית. |
 | `TELEGRAM_SETUP.md`, `setup-telegram-webhook.ps1` | הוראות/סקריפט חיבור הבוט. |
@@ -209,7 +210,8 @@ IIFE סגורים: `updates.js` נוגע רק ב־`window.AttendanceRelease`,
 | `push_subscriptions` | מנויי Web Push של המשתמש (לתזכורות). |
 | `break_reminders` | תזכורות הפסקה מתוזמנות למשמרת פעילה. |
 | `telegram_links` | קישור `user_id` ↔ `chat_id` של Telegram. |
-| `telegram_link_codes` | קוד חיבור חד־פעמי עם תפוגה, נוצר מהגדרות האפליקציה. |
+| `telegram_link_codes` | קוד חיבור חד־פעמי (12 תווים) עם תפוגה של 10 דקות, נוצר מהגדרות האפליקציה. |
+| `telegram_link_attempts` | מונה ניסיונות `/link` כושלים לפי `chat_id` ל־rate limit של הבוט. RLS בלי policies — רק service role. |
 
 ### אבטחה ו־RLS
 
@@ -221,6 +223,18 @@ IIFE סגורים: `updates.js` נוגע רק ב־`window.AttendanceRelease`,
 - ביציאה מהחשבון נמחק ה־snapshot המקומי של נתוני השכר. לא להחליש זאת.
 - סודות (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, service role)
   חיים רק ב־Supabase Secrets. לעולם לא בקוד, לא ב־Git, לא במסמכים.
+- `index.html` נושא CSP ב־`<meta>`: סקריפטים רק מהמקור עצמו + hash של שני
+  הסקריפטים ה־inline הקיימים (בלי `unsafe-inline`/`unsafe-eval` לסקריפטים),
+  `connect-src` רק לפרויקט ה־Supabase הזה (`https` + `wss`), ו־`object-src
+  'none'`. `style-src` עדיין כולל `unsafe-inline` בגלל style attributes
+  ב־HTML וב־HTML שהאפליקציה מייצרת (רוחבי פסים וכדומה). עריכת סקריפט inline
+  מחייבת עדכון hash — `tests/security-hardening.test.js` נכשל אם שכחו.
+- שחזור סיסמה: "שכחתי סיסמה" במסך ההתחברות קורא ל־`resetPasswordForEmail`
+  עם `redirectTo` חזרה לאפליקציה והודעה שלא חושפת אם החשבון קיים; חזרה
+  מהקישור (`PASSWORD_RECOVERY`) מציגה קביעת סיסמה חדשה (`updateUser`) לפני
+  פתיחת האפליקציה. כתובת החזרה חייבת להיות מאושרת בדשבורד Supabase
+  (Authentication → URL Configuration → Redirect URLs), אחרת Supabase
+  יחזור ל־Site URL המוגדר שם.
 
 ## זרימת נתונים
 
@@ -258,8 +272,13 @@ IIFE סגורים: `updates.js` נוגע רק ב־`window.AttendanceRelease`,
 
 ### Telegram
 
-1. המשתמש יוצר קוד חד־פעמי בהגדרות; הבוט מקשר `chat_id` לחשבון דרך
-   `telegram_link_codes` → `telegram_links`.
+1. המשתמש יוצר קוד חד־פעמי של 12 תווים בהגדרות (אותו אלפבית בן 32 תווים
+   באפליקציה ובבוט); הבוט מקשר `chat_id` לחשבון דרך
+   `telegram_link_codes` → `telegram_links`. ניסיונות `/link` כושלים
+   מוגבלים ל־5 בחלון של 15 דקות לכל צ׳אט, ואז חסימה של 15 דקות
+   (`telegram_link_attempts`, ראו מיגרציית ה־rate limit); עד שהמיגרציה
+   מורצת על החי הבוט רושם לוג וממשיך בלי הגבלה, כדי שסדר הפריסה לא ישבור
+   חיבור.
 2. ה־webhook מגיע ל־Edge Function **ללא JWT verification**, אבל עם
    `secret_token` של Telegram. בלי `TELEGRAM_WEBHOOK_SECRET` הפונקציה
    מסרבת לכל בקשה (fail-closed) — לא להפוך זאת ל־fail-open.

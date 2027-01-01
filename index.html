@@ -2,6 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jONzyhsfDmOCzbdSKYfzSicahk6/ZqF8CbCrprM0TaI=' 'sha256-ynKc3SySwS5/FjiKq50MOovqeTxKQvr2GlQwGsx0hxU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://ojzemdselyxxscbbvssm.supabase.co wss://ojzemdselyxxscbbvssm.supabase.co; worker-src 'self'; manifest-src 'self'; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>נוכחות+</title>
 <link rel="preload" as="image" href="icon-192.png" fetchpriority="high">
@@ -65,12 +66,13 @@ if ('serviceWorker' in navigator) {
   <div class="auth-card">
     <img class="brand-mark auth-mark" src="icon-192.png" alt="">
     <h1>נוכחות+</h1>
-    <p class="auth-sub">התחברות לחשבון האישי שלך</p>
+    <p class="auth-sub" id="authSub">התחברות לחשבון האישי שלך</p>
     <form id="authForm">
-      <label>אימייל <input type="email" id="authEmail" required autocomplete="email" autocapitalize="off" spellcheck="false"></label>
-      <label>סיסמה <input type="password" id="authPassword" required minlength="6" autocomplete="current-password"></label>
+      <label id="authEmailLabel"><span>אימייל</span> <input type="email" id="authEmail" required autocomplete="email" autocapitalize="off" spellcheck="false"></label>
+      <label id="authPasswordLabel"><span id="authPasswordLabelText">סיסמה</span> <input type="password" id="authPassword" required minlength="6" autocomplete="current-password"></label>
       <button type="submit" id="authSubmitBtn">התחברות</button>
     </form>
+    <button type="button" id="authForgotPassword" class="auth-toggle-link" style="display:block;margin-inline:auto;">שכחתי סיסמה</button>
     <button type="button" id="authToggleMode" class="auth-toggle-link">אין לך חשבון? הרשמה</button>
     <p id="authError" class="auth-msg auth-error" hidden></p>
     <p id="authInfo" class="auth-msg auth-info" hidden></p>

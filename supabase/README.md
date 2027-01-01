@@ -11,7 +11,8 @@
 | `kv_store` | `migrations/20260928_core_tables_schema.sql` | מסמך JSON לכל (משתמש, מפתח): `settings`, `attendance:YYYY-MM`, `payslip:YYYY-MM`, `activeSession`, `capWarningState`. כתיבה ב־upsert עם `onConflict: 'user_id,key'`. |
 | `push_subscriptions` | `migrations/20260928_core_tables_schema.sql` | מנויי Web Push: `endpoint`, `p256dh`, `auth` לכל משתמש/מכשיר. upsert עם `onConflict: 'user_id,endpoint'`. |
 | `break_reminders` | `migrations/20260928_core_tables_schema.sql` | תזכורות מתוזמנות: `fire_at`, `message`, `sent` (ברירת מחדל `false`). האפליקציה והבוט מכניסים שורות ומוחקים לפי `id` כש־`sent = false`. |
-| `telegram_links`, `telegram_link_codes` | `migrations/20260918_add_telegram_companion.sql` | חיבור חשבון Telegram למשתמש, קודי חיבור חד־פעמיים. |
+| `telegram_links`, `telegram_link_codes` | `migrations/20260918_add_telegram_companion.sql` | חיבור חשבון Telegram למשתמש, קודי חיבור חד־פעמיים של 12 תווים. |
+| `telegram_link_attempts` | `migrations/20270101_telegram_link_rate_limit.sql` | מונה ניסיונות `/link` כושלים לפי צ׳אט + פונקציות `telegram_link_blocked_until`/`telegram_record_link_failure`. RLS בלי policies — service role בלבד. |
 
 `migrations/20260929_core_tables_rls.sql` לא יוצר טבלאות — הוא רק מפעיל RLS
 ויוצר policies בשם `*_own_rows` על שלוש טבלאות הליבה. לכן מיגרציית הסכמה
@@ -54,8 +55,12 @@
 ## שחזור backend בפרויקט חדש
 
 1. צור פרויקט Supabase חדש. ב־Authentication הפעל את ספק Email/Password
-   (האפליקציה משתמשת ב־`signUp`/`signInWithPassword`). הגדרת אישור מייל
-   בפרויקט החי לא מתועדת בריפו — בדוק אותה בדשבורד לפני שמחליטים.
+   (האפליקציה משתמשת ב־`signUp`/`signInWithPassword`/`resetPasswordForEmail`).
+   הגדרת אישור מייל בפרויקט החי לא מתועדת בריפו — בדוק אותה בדשבורד לפני
+   שמחליטים. לשחזור סיסמה: ב־Authentication → URL Configuration הגדר
+   Site URL לכתובת האפליקציה והוסף את אותה כתובת ל־Redirect URLs
+   (למשל `https://es419.github.io/student-attendance-app/`), אחרת קישור
+   האיפוס לא יחזור לאפליקציה.
 2. חבר את ה־CLI והרץ את המיגרציות לפי הסדר:
    `supabase link --project-ref <ref>` ואז `supabase db push`.
    זה יוצר את טבלאות Telegram, את שלוש טבלאות הליבה, ואת כל ה־RLS.
