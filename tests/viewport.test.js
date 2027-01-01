@@ -51,18 +51,20 @@ test('HTML uses native iOS status bar instead of obsolete install-time override'
   assert.equal(require('../manifest.json').display,'standalone');
 });
 
-test('bottom bar is full-width, edge-anchored and safe-area padded in CSS',()=>{
+test('bottom nav is a floating glass pill with CSS-only position',()=>{
   const css=require('node:fs').readFileSync(require.resolve('../styles.css'),'utf8');
   const js=require('node:fs').readFileSync(require.resolve('../viewport.js'),'utf8');
   const bar=css.match(/\.bottom-nav\.tab-bar \{([^}]*)\}/)[1];
-  assert.match(bar,/bottom:\s*0;/);
-  assert.match(bar,/width:\s*100%;/);
-  assert.match(bar,/border-radius:\s*0;/);
-  assert.match(bar,/padding:[^;]*var\(--nav-safe-bottom\)/);
-  assert.match(bar,/height:\s*calc\(var\(--nav-height\) \+ var\(--nav-safe-bottom\)\);/);
-  assert.match(css,/--nav-clearance:\s*calc\(var\(--nav-height\) \+ var\(--nav-safe-bottom\) \+ 12px\);/);
-  // The old floating-pill offset must not come back in CSS or JS.
-  assert.doesNotMatch(css,/--nav-bottom/);
+  // Floating pill: side margins, lifted bottom, full radius.
+  assert.match(bar,/bottom:\s*var\(--nav-float-bottom\);/);
+  assert.match(bar,/border-radius:\s*999px;/);
+  assert.match(bar,/height:\s*var\(--nav-height\);/);
+  assert.doesNotMatch(bar,/width:\s*100%;/);
+  // Clearance counts pill height + float offset exactly once, so content
+  // is never hidden behind the pill.
+  assert.match(css,/--nav-clearance:\s*calc\(var\(--nav-height\) \+ var\(--nav-float-bottom\) \+ 14px\);/);
+  // Position must never come from visualViewport (the jump fix).
+  assert.doesNotMatch(css,/--nav-bottom(?!-)/);
   assert.doesNotMatch(js,/--nav-bottom/);
   // Resume paints the stable position: transient offsets reset on hide,
   // and pageshow/visible sync synchronously instead of one frame later.

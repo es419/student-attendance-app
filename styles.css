@@ -2910,13 +2910,16 @@ main.month-loading #entriesContainer {
   --rust: #c1573b;
   --font: "Heebo", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   --radius: 14px;
-  /* Full-width bottom bar (WhatsApp/Telegram style): --nav-height is the
-     tab row; the home-indicator inset lives inside the bar as bottom
-     padding, counted exactly once. viewport.js may only lower
-     --nav-safe-bottom for the legacy letterboxed iOS icon. */
-  --nav-height: 56px;
+  /* Floating glass pill (iOS 26 / WhatsApp / Telegram style): the pill
+     floats above the content with side and bottom margins; content
+     scrolls under it and shows through the glass. Its position is pure
+     CSS (absolute in the app frame) and never depends on visualViewport,
+     so resume/Safari-chrome changes cannot move it. viewport.js may only
+     lower --nav-safe-bottom for the legacy letterboxed iOS icon. */
+  --nav-height: 62px;
   --nav-safe-bottom: env(safe-area-inset-bottom, 0px);
-  --nav-clearance: calc(var(--nav-height) + var(--nav-safe-bottom) + 12px);
+  --nav-float-bottom: max(12px, calc(var(--nav-safe-bottom) + 4px));
+  --nav-clearance: calc(var(--nav-height) + var(--nav-float-bottom) + 14px);
   --viewport-top: 0px;
   --viewport-bottom: 0px;
   /* extra scroll clearance while the update banner floats above the bar */
@@ -2993,7 +2996,11 @@ html[data-theme="light"] {
   --ink-faint: #687c8e;
   --rust-text: #b0452b;
   --teal: #0e7d78;
-  --nav-glass: rgba(255, 255, 255, 0.86);
+  --nav-glass: rgba(255, 255, 255, 0.62);
+  --nav-glass-strong: rgba(255, 255, 255, 0.92);
+  --nav-border: rgba(255, 255, 255, 0.65);
+  --nav-highlight: rgba(255, 255, 255, 0.55);
+  --nav-active-bg: rgba(23, 38, 54, 0.08);
 }
 html[data-theme="dark"] {
   --bg: #0b121b;
@@ -3005,7 +3012,11 @@ html[data-theme="dark"] {
   --ink-faint: #91a2b3;
   --rust-text: #e08a72;
   --teal: #168f8b;
-  --nav-glass: rgba(25, 37, 51, 0.86);
+  --nav-glass: rgba(28, 40, 54, 0.58);
+  --nav-glass-strong: rgba(25, 37, 51, 0.94);
+  --nav-border: rgba(255, 255, 255, 0.14);
+  --nav-highlight: rgba(255, 255, 255, 0.12);
+  --nav-active-bg: rgba(255, 255, 255, 0.13);
 }
 html[data-accent="copper"] {
   --brass: #c17f5a;
@@ -3014,29 +3025,44 @@ html[data-accent="teal"] {
   --brass: #2b8a86;
   --brass-bright: #4db3ad; }
 
+/* Floating Liquid-Glass pill: fully rounded, side margins, lifted above
+   the home indicator, content scrolls underneath and refracts through
+   the blur. Anchored by CSS only -- no visualViewport input, so the
+   jump fix from the full-width bar carries over unchanged. */
 .bottom-nav.tab-bar {
   position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  width: 100%;
-  height: calc(var(--nav-height) + var(--nav-safe-bottom));
+  inset-inline: max(16px, env(safe-area-inset-left, 0px))
+    max(16px, env(safe-area-inset-right, 0px));
+  bottom: var(--nav-float-bottom);
+  height: var(--nav-height);
   margin: 0;
   display: flex;
-  gap: 4px;
-  padding: 6px max(8px, env(safe-area-inset-left, 0px)) var(--nav-safe-bottom)
-    max(8px, env(safe-area-inset-right, 0px));
-  border: 0;
-  border-top: 1px solid var(--border);
-  border-radius: 0;
-  /* Solid fallback for browsers without backdrop filtering. */
-  background: var(--surface);
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--nav-border);
+  border-radius: 999px;
+  /* Strong fallback for browsers without backdrop filtering. */
+  background: var(--nav-glass-strong);
+  box-shadow:
+    inset 0 1px 0 var(--nav-highlight),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.04),
+    0 1px 2px rgba(10, 18, 28, 0.08),
+    0 8px 24px rgba(10, 18, 28, 0.14),
+    0 20px 48px rgba(10, 18, 28, 0.12);
   z-index: 30;
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .bottom-nav.tab-bar {
     background: var(--nav-glass);
-    -webkit-backdrop-filter: blur(16px) saturate(135%);
-    backdrop-filter: blur(16px) saturate(135%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%) brightness(1.04);
+    backdrop-filter: blur(24px) saturate(180%) brightness(1.04);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .bottom-nav.tab-bar {
+    background: var(--nav-glass-strong);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 .bottom-nav .tab-btn {
@@ -3051,15 +3077,40 @@ html[data-accent="teal"] {
   min-height: 44px;
   padding: 3px 2px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 999px;
   background: transparent;
   color: var(--ink-dim);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
+  letter-spacing: 0.1px;
   line-height: 1.2;
   white-space: nowrap;
-  /* Colour/weight only: no position animation, nothing that can jump. */
-  transition: color 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+  /* Colour only: no position animation, nothing that can jump. */
+  transition: color 0.18s ease, transform 0.15s var(--ease-out);
+}
+/* Active-tab capsule behind icon+label, iOS-style. Fades/scales in
+   place; the button itself never moves. */
+.bottom-nav .tab-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--nav-active-bg);
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 0.22s var(--ease-out), transform 0.22s var(--ease-out);
+  pointer-events: none;
+}
+.bottom-nav .tab-btn.active::before {
+  opacity: 1;
+  transform: scale(1);
+}
+.bottom-nav .tab-btn > * {
+  position: relative;
+}
+.bottom-nav .tab-btn:active {
+  transform: scale(0.97);
 }
 .bottom-nav .tab-btn svg {
   width: 22px;
@@ -3071,7 +3122,7 @@ html[data-accent="teal"] {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* Subtle active state, WhatsApp-style: accent colour + heavier icon/label. */
+/* Active state: accent colour + heavier icon/label over the capsule. */
 .bottom-nav .tab-btn.active {
   color: var(--accent-text);
   font-weight: 700;
@@ -3727,8 +3778,7 @@ html.keyboard-open .settings-drawer { max-height: calc(100% - 12px); }
 /* Avoid WebKit nested compositing artifacts on real iOS. The app shell is
    untransformed; its navigation and backdrop use simple solid surfaces. */
 @supports (-webkit-touch-callout: none) {
-  .bottom-nav.tab-bar { background: var(--surface-2); }
-  .bottom-nav.tab-bar, .drawer-overlay {
+  .drawer-overlay {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
