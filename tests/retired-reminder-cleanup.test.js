@@ -2,7 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const fs=require('node:fs');
-const source=fs.readFileSync(require.resolve('../app.js'),'utf8');
+const source=fs.readFileSync(require.resolve('../push-reminders.js'),'utf8');
 const cleanup=source.slice(source.indexOf('async function cleanupRetiredReception(){'),source.indexOf('async function refreshAttendanceReminderSchedule(){'));
 
 function harness(failingTable=null,user='owner'){

@@ -16,6 +16,8 @@ const fs = require('node:fs');
 
 const read = (rel) => fs.readFileSync(require.resolve(rel), 'utf8');
 const appSource = read('../app.js');
+// Stage 5a moved push/reminders out of app.js; reminder rules live here now.
+const pushSource = read('../push-reminders.js');
 const calcSource = read('../calc.js');
 const botSource = read('../supabase/functions/attendance-telegram/index.ts');
 
@@ -26,6 +28,7 @@ const norm = (s) => s
   .replace(/"/g, "'")
   .replace(/\s+/g, '');
 const appNorm = norm(appSource);
+const pushNorm = norm(pushSource);
 const calcNorm = norm(calcSource);
 const botNorm = norm(botSource);
 
@@ -239,7 +242,7 @@ function sliceBetween(source, startMarker, endMarker) {
 }
 
 test('break reminder: same lead time, threshold and message on both sides', () => {
-  const appPart = sliceBetween(appSource, 'async function scheduleBreakReminder(',
+  const appPart = sliceBetween(pushSource, 'async function scheduleBreakReminder(',
     'async function cancelBreakReminder(');
   const botPart = sliceBetween(botSource, 'async function scheduleBreakReminder(',
     'async function cancelReminder(');
@@ -262,19 +265,19 @@ test('break reminder: same lead time, threshold and message on both sides', () =
 });
 
 test('attendance reminder messages and check-out fallback/repeat agree', () => {
-  const appMessages = topLevelEntries(extractBlock(appSource, 'const ATTENDANCE_REMINDER_MESSAGES ='));
+  const appMessages = topLevelEntries(extractBlock(pushSource, 'const ATTENDANCE_REMINDER_MESSAGES ='));
   const botMessages = topLevelEntries(extractBlock(botSource, 'const ATTENDANCE_REMINDER_MESSAGES ='));
   assert.deepEqual(botMessages, appMessages);
   // Same fallback when checkOutReminderTime is missing, same repeat parsing.
-  assert.ok(appNorm.includes('parseClockTime(settings.checkOutReminderTime,{hour:16,minute:0})'));
+  assert.ok(pushNorm.includes('parseClockTime(settings.checkOutReminderTime,{hour:16,minute:0})'));
   assert.ok(botNorm.includes("String(settings.checkOutReminderTime||'16:00')"));
-  assert.ok(appNorm.includes('Math.max(0,Number(settings.checkOutRepeatMinutes)||0)'));
+  assert.ok(pushNorm.includes('Math.max(0,Number(settings.checkOutRepeatMinutes)||0)'));
   assert.ok(botNorm.includes('Math.max(0,Number(settings.checkOutRepeatMinutes)||0)'));
   // Known difference: if the check-out target already passed, the app can
   // still schedule the repeat reminder, while the bot schedules neither.
   // The app also validates the HH:MM shape (parseClockTime); the bot does not.
-  assert.ok(appNorm.includes('if(first.getTime()>Date.now())'));
-  assert.ok(appNorm.includes('if(repeatMinutes>0){constsecond=newDate(first.getTime()+repeatMinutes*60000);if(second.getTime()>Date.now())'));
+  assert.ok(pushNorm.includes('if(first.getTime()>Date.now())'));
+  assert.ok(pushNorm.includes('if(repeatMinutes>0){constsecond=newDate(first.getTime()+repeatMinutes*60000);if(second.getTime()>Date.now())'));
   const botPart = norm(sliceBetween(botSource, 'async function scheduleTelegramClockOutReminders(',
     'async function performAction('));
   assert.ok(botPart.indexOf('if(deltaMinutes>0)') >= 0);
