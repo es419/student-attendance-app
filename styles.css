@@ -1,4 +1,95 @@
-/* Application stylesheet. Preserve source order: shared primitives, component rules, responsive variants and accessibility overrides form the cascade. Browser fallbacks are intentional. */
+/*
+ * Application stylesheet. Preserve source order: shared primitives, component
+ * rules, responsive variants and accessibility overrides form the cascade.
+ * Browser fallbacks are intentional. No @layer: source order IS the layering,
+ * so a later rule wins over an earlier rule of equal specificity. Moving a
+ * declaration across layers can change rendering even when its selector and
+ * value stay the same -- check what sits between the two positions first.
+ *
+ * Cascade layers, in source order:
+ *   1. Fonts (@font-face) and accent --accent-text (incl. light-mode variants).
+ *   2. Base: reset, html/body, form-control font, .mono.
+ *   3. Components: topbar, loading splash, auth, month/shift/ledger, forms,
+ *      settings sheet, drawer overlay, toast. Ends with hover:none,
+ *      display-mode:standalone and iOS @supports variants.
+ *   4. Responsive hardening: min-width:0 / max-width:100% guards and
+ *      container-sized form controls, then max-width 420px / 350px variants.
+ *      The guards are equal-specificity with component rules, so they must
+ *      stay after layer 3 -- and component geometry that must beat them
+ *      (e.g. .settings-drawer max-width) must stay after this layer.
+ *   5. Telegram, fixed app viewport with internal scrolling, payslip/sick-day,
+ *      tab spacing, entry-editor controls, toast action, forgotten shift.
+ *   6. Visual pass: one design language for inputs, buttons, appearance,
+ *      headings and the sign-in card.
+ *   7. Native-feeling scrolling: html/body overflow, scroller behaviour,
+ *      backdrop touch-action.
+ *   8. Feature additions: work planning, live shift, net hero, editor/view
+ *      transitions, calendar, insights, settings groups, bottom-sheet editor,
+ *      swipe-to-delete, pull-to-refresh, empty state.
+ *   9. Tokens, theme and reskin: :root tokens (defined late on purpose --
+ *      custom properties resolve at use time), html[data-theme] palettes,
+ *      accent --brass/--nav-selection (must stay after the palettes: equal
+ *      specificity, so order decides --nav-selection), bottom-nav pill,
+ *      component reskin overrides, settings-group overlay, pro overlay,
+ *      update banner, .sr-only, max-width 360px variants. Most remaining
+ *      duplicate selectors are this layer restyling layer-3 components.
+ *  10. Motion polish, then prefers-reduced-motion (!important, kills all
+ *      animation/transition above and in polish.css).
+ *  11. Late geometry fixes: .settings-drawer sheet geometry, settings
+ *      content scroller, iOS @supports input font-size.
+ *  12. App geometry: .app fixed viewport owner, keyboard-open adjustments,
+ *      WebKit compositing @supports, diagnostics.
+ *  13. Touch targets and the min-width 700px desktop frame.
+ * polish.css is loaded after this file (see index.html), so its
+ * equal-specificity rules win: e.g. its .toast transition and .mono
+ * font-variant-numeric override the values below.
+ *
+ * !important is reserved for: [hidden] display:none, 16px input font-size
+ * (iOS zoom prevention), prefers-reduced-motion, .plan-actions button width
+ * and the 420px .theme-mode-btn font-size. Do not add more without a reason
+ * of that kind.
+ *
+ * Duplicate selectors kept on purpose (merging would flip a winner):
+ *   - html, body x3 and body x3: reset (layer 2), fixed viewport (layer 5)
+ *     and native scrolling / selection (layers 7-8) are separate concerns.
+ *   - .settings-drawer x2: sheet surface (layer 3) vs geometry (layer 11).
+ *     Geometry must stay after the layer-4 max-width:100% guard and the
+ *     420px padding-inline variant; the surface must stay before the iOS
+ *     @supports box-shadow that overrides it. .settings-drawer.open is the
+ *     single open-state rule, next to the geometry.
+ *   - html[data-accent="copper"/"teal"] x2: --accent-text in layer 1,
+ *     --brass/--nav-selection in layer 9 (see above).
+ *   - Layer-9 reskin duplicates of layer-3 components (e.g. .entry-row,
+ *     .ledger-card, .shift-widget): merging would move reskin declarations
+ *     before layers 4-8. Dedupe one only after checking every intervening
+ *     rule that sets the same property on the same element.
+ *
+ * z-index scale (styles.css + polish.css). Values only compete inside the
+ * same stacking context: 0-30 are local to a component, 490-900 order the
+ * app-level sheets/banners, 1000+ sits above the whole app. Keep new values
+ * on this scale and document them here (tests/css-cascade.test.js enforces
+ * that this list and the declarations match).
+ *     0  .lp-fill -- long-press progress fill, under its label
+ *     1  .lp-label / .swipe-wrap .entry-row / .bottom-nav .tab-btn -- raised
+ *        content inside its own component (over fill, swipe background,
+ *        nav selection pill)
+ *     2  .settings-drawer .set-group[open] > summary -- sticky group header
+ *     4  .settings-head -- drawer header, over drawer content
+ *     5  .settings-drawer .set-group[open] -- open group covers the drawer
+ *    10  .settings-save -- drawer save bar, over drawer content
+ *    15  .ptr -- pull-to-refresh indicator, under the bottom nav
+ *    25  .export-menu > div -- export dropdown, under the bottom nav
+ *    30  .bottom-nav.tab-bar -- floating tab pill
+ *   490  .drawer-overlay -- settings backdrop
+ *   500  .settings-drawer -- settings sheet, over its backdrop
+ *   600  .entry-editor-overlay -- entry editor sheet and backdrop
+ *   650  .update-banner -- update-ready banner
+ *   700  .pro-overlay -- history / report / release-notes sheets
+ *   900  .toast -- transient message, over sheets and banners
+ *  1000  .initial-splash -- data-loading overlay, over the app
+ *  1200  .polish-check (polish.css) -- success tick, over the splash
+ *  2000  .top-progress -- busy bar at the very top edge
+ */
 @font-face {
   font-family: "Heebo";
   font-style: normal;
@@ -42,6 +133,7 @@ html[data-theme="light"][data-accent="teal"] {
 }
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 html,
 body {
@@ -51,30 +143,31 @@ body {
 html {
   background: var(--bg);
   min-height: 100%;
+  scroll-behavior: auto;
 }
 body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font);
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 body.settings-open {
   overflow: hidden;
-}
-body {
-  -webkit-tap-highlight-color: transparent;
 }
 button,
 input,
 select,
 textarea {
   font: inherit;
+  font-family: var(--font);
 }
 button {
   touch-action: manipulation;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+  cursor: pointer;
 }
 @media (hover: none) {
   .icon-btn:hover,
@@ -88,6 +181,7 @@ button {
 .mono {
   font-family: var(--font);
   font-feature-settings: "tnum";
+  font-variant-numeric: tabular-nums;
 }
 /* ---------- topbar ---------- */
 /* ---------- single data-loading overlay ---------- */
@@ -232,6 +326,7 @@ button {
   padding: calc(10px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
     8px max(16px, env(safe-area-inset-left, 0px));
   background: transparent;
+  flex: none;
 }
 .brand {
   display: flex;
@@ -865,11 +960,6 @@ h2 {
   box-shadow: 0 -18px 50px rgba(0, 0, 0, 0.22);
   visibility: hidden;
 }
-.settings-drawer.open {
-  transition:
-    transform 0.34s cubic-bezier(0.2, 0.82, 0.2, 1),
-    visibility 0s;
-}
 .settings-handle {
   width: 42px;
   height: 4px;
@@ -1000,17 +1090,25 @@ h2 {
   opacity: 0;
 }
 .toast {
+  position: absolute;
+  left: 50%;
+  bottom: var(--nav-clearance);
+  z-index: 900;
+  max-width: calc(100% - 32px);
+  box-sizing: border-box;
   transform: translateX(-50%) translateY(10px);
   background: var(--surface-2);
   border: 1px solid var(--border);
   color: var(--ink);
   padding: 9px 16px;
   border-radius: 20px;
+  text-align: center;
+  font-size: 14px;
   opacity: 0;
   pointer-events: none;
   transition:
-    opacity 0.25s ease,
-    transform 0.25s ease;
+    opacity 0.22s ease,
+    transform 0.34s cubic-bezier(0.34, 1.45, 0.64, 1);
 }
 .toast.show {
   opacity: 1;
@@ -1421,9 +1519,6 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-}
-.topbar {
-  flex: none;
 }
 main {
   flex: 1 1 auto;
@@ -2149,12 +2244,6 @@ body {
   touch-action: manipulation;
   overscroll-behavior: none;
 }
-* {
-  -webkit-tap-highlight-color: transparent;
-}
-html {
-  scroll-behavior: auto;
-}
 
 /* Every scroller: momentum, contained (no chaining into the page), no scrollbar */
 .scroll-area,
@@ -2834,15 +2923,6 @@ main.month-loading #entriesContainer {
 html:has(.update-banner:not([hidden])) {
   --banner-room: 84px;
 }
-button,
-input,
-select,
-textarea {
-  font-family: var(--font);
-}
-button {
-  cursor: pointer;
-}
 button:focus-visible,
 summary:focus-visible {
   outline: 3px solid var(--brass-bright);
@@ -3244,10 +3324,6 @@ html[data-accent="teal"] {
   padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   border-radius: 24px 24px 0 0;
 }
-.settings-drawer {
-  margin: auto;
-  border-radius: 26px 26px 0 0;
-}
 .settings-head {
   background: var(--surface);
   z-index: 4;
@@ -3455,16 +3531,6 @@ html[data-accent="teal"] {
   font-weight: 700;
   font-size: 13px;
 }
-.toast {
-  position: absolute;
-  left: 50%;
-  bottom: var(--nav-clearance);
-  max-width: calc(100% - 32px);
-  box-sizing: border-box;
-  text-align: center;
-  font-size: 14px;
-  z-index: 900;
-}
 .sr-only {
   position: absolute;
   width: 1px;
@@ -3561,12 +3627,6 @@ html[data-accent="teal"] {
 #entryEditorClose:active {
   transform: scale(0.96);
 }
-/* Messages spring in and settle. */
-.toast {
-  transition:
-    opacity 0.22s ease,
-    transform 0.34s cubic-bezier(0.34, 1.45, 0.64, 1);
-}
 /* Expanding sections ease in instead of snapping open. */
 .salary-details[open] > :not(summary),
 .payslip-card[open] > :not(summary),
@@ -3616,12 +3676,11 @@ html[data-accent="teal"] {
   color: var(--ink-faint);
   font-size: 11px;
 }
-.mono {
-  font-variant-numeric: tabular-nums;
-}
 .settings-drawer {
   inset-inline: 0;
   bottom: 0;
+  margin: auto;
+  border-radius: 26px 26px 0 0;
   max-width: 560px;
   width: 100%;
   height: min(88%, 760px);
@@ -3639,6 +3698,9 @@ html[data-accent="teal"] {
 .settings-drawer.open {
   visibility: visible;
   transform: translateY(0);
+  transition:
+    transform 0.34s cubic-bezier(0.2, 0.82, 0.2, 1),
+    visibility 0s;
 }
 
 .payslip-actions {
