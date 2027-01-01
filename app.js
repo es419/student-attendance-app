@@ -663,7 +663,7 @@ function applyTheme(){
   document.documentElement.setAttribute('data-accent', accent);
 
   const metaTheme = document.getElementById('themeColorMeta');
-  if(metaTheme) metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#0b121b' : '#f3f5f8');
+  if(metaTheme) metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#121110' : '#f6f4f0');
 
   try{
     localStorage.setItem('nc_theme_cache', JSON.stringify({ themeMode: settings.themeMode, accentColor: settings.accentColor }));

@@ -3,8 +3,8 @@
   "short_name": "נוכחות+",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0b121b",
-  "theme_color": "#0b121b",
+  "background_color": "#121110",
+  "theme_color": "#121110",
   "icons": [
     {
       "src": "icon-192.png",
