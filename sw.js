@@ -20,6 +20,7 @@ const APP_SHELL = [
   './manifest.json',
   './fonts/heebo-hebrew.woff2',
   './fonts/heebo-latin.woff2',
+  './icon.svg',
   './icon-180.png',
   './icon-192.png',
   './icon-512.png',
@@ -74,7 +75,7 @@ async function cachedAsset(request){
 }
 
 self.addEventListener('push', (event) => {
-  let data = { title: 'נוכחות+', body: 'תזכורת' };
+  let data = { title: 'נוכחות', body: 'תזכורת' };
   try{
     if(event.data) data = event.data.json();
   }catch{}

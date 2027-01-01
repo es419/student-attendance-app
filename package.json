@@ -2,7 +2,7 @@
   "name": "student-attendance-app",
   "version": "2.2.2",
   "private": true,
-  "description": "נוכחות+ — PWA for tracking work hours and estimated pay",
+  "description": "נוכחות — PWA for tracking work hours and estimated pay",
   "scripts": {
     "test": "node --test",
     "release:build": "node scripts/release.cjs",

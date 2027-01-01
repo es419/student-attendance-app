@@ -296,7 +296,7 @@ async function linkAccount(codeRaw: string, chatId: string, from?: TelegramUser)
   if (linkError) throw linkError;
   await db.from("telegram_link_codes").delete().eq("user_id", data.user_id);
   await clearLinkFailures(chatId);
-  return { ok: true, userId: data.user_id as string, message: "החשבון חובר בהצלחה לנוכחות+ ✅" };
+  return { ok: true, userId: data.user_id as string, message: "החשבון חובר בהצלחה לנוכחות ✅" };
 }
 
 async function loadState(userId: string) {
@@ -435,7 +435,7 @@ async function performAction(userId: string, action: string) {
     if (elapsed > MAX_SHIFT_MINUTES) {
       // Almost certainly a forgotten clock-out. Leave everything untouched so the
       // app can ask for the real end time.
-      return "המשמרת פתוחה כבר מעל 16 שעות. פתח את נוכחות+ והזן את שעת היציאה האמיתית.";
+      return "המשמרת פתוחה כבר מעל 16 שעות. פתח את נוכחות והזן את שעת היציאה האמיתית.";
     }
     const checkin = session.checkIn;
     const totalBreak = breakMinutes(session, checkout);
@@ -522,7 +522,7 @@ async function statusText(userId: string) {
   if (!s) return { text: "אין כרגע משמרת פעילה.", session: null as ActiveSession | null };
   if (elapsedMinutesSince(s, state.now) > MAX_SHIFT_MINUTES) {
     return {
-      text: `⚠️ משמרת פתוחה מאז ${s.date.slice(8, 10)}/${s.date.slice(5, 7)} ${s.checkIn}.\nנראה ששכחת להחתים יציאה — פתח את נוכחות+ והזן את שעת היציאה האמיתית.`,
+      text: `⚠️ משמרת פתוחה מאז ${s.date.slice(8, 10)}/${s.date.slice(5, 7)} ${s.checkIn}.\nנראה ששכחת להחתים יציאה — פתח את נוכחות והזן את שעת היציאה האמיתית.`,
       session: s,
     };
   }
@@ -620,14 +620,14 @@ async function handleMessage(message: Message) {
   if (!userId) {
     await telegram("sendMessage", {
       chat_id: chatId,
-      text: "כדי להשתמש בבוט, פתח את נוכחות+ → הגדרות → Telegram, צור קוד חיבור ושלח כאן:\n/link CODE",
+      text: "כדי להשתמש בבוט, פתח את נוכחות → הגדרות → Telegram, צור קוד חיבור ושלח כאן:\n/link CODE",
     });
     return;
   }
 
   if (/^\/unlink(?:@\w+)?$/i.test(text)) {
     await db.from("telegram_links").delete().eq("chat_id", chatId);
-    await telegram("sendMessage", { chat_id: chatId, text: "החיבור לנוכחות+ נותק." });
+    await telegram("sendMessage", { chat_id: chatId, text: "החיבור לנוכחות נותק." });
     return;
   }
 

@@ -30,7 +30,7 @@
       const c=canvas.getContext('2d');if(!c)throw new Error('PDF rendering unavailable');
       c.fillStyle='#ffffff';c.fillRect(0,0,1440,2036);c.direction='rtl';c.textAlign='right';
       const txt=(s,x,y,size=26,color='#172b3a',align='right')=>{c.font=`${size>=38?'700':'400'} ${size}px Heebo, Arial`;c.fillStyle=color;c.textAlign=align;c.fillText(String(s),x,y);};
-      c.fillStyle='#0e736e';c.fillRect(0,0,1440,14);txt('נוכחות+',1360,105,46);txt('דוח נוכחות חודשי',1360,155,30);txt(label,1360,202,30,'#567080');
+      c.fillStyle='#0e736e';c.fillRect(0,0,1440,14);txt('נוכחות',1360,105,46);txt('דוח נוכחות חודשי',1360,155,30);txt(label,1360,202,30,'#567080');
       txt(`שעות: ${formatHours(calc.rawTotal)}`,1360,280,32);txt(`ברוטו משוער: ${formatMoney(calc.gross)}`,900,280,30);txt(`נטו משוער: ${formatMoney(calc.net)}`,470,280,30);
       c.fillStyle='#edf4f5';c.fillRect(70,325,1300,66);txt('תאריך',1340,368);txt('כניסה — יציאה',1080,368);txt('שעות',720,368);txt('שכר משוער',445,368);
       let y=440;
