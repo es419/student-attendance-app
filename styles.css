@@ -253,8 +253,9 @@ button {
   background: var(--surface);
   border: 1px solid var(--border);
   animation: fadeInUp 0.35s ease;
-  border-radius: var(--radius);
-  padding: 28px 24px;
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+  padding: 32px 24px;
   text-align: center;
 }
 .auth-mark {
@@ -328,15 +329,15 @@ button {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
-    8px max(16px, env(safe-area-inset-left, 0px));
+  padding: calc(12px + env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px))
+    12px max(18px, env(safe-area-inset-left, 0px));
   background: transparent;
   flex: none;
 }
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 .brand-mark {
   width: 38px;
@@ -381,8 +382,8 @@ button {
 }
 
 main {
-  --gutter: var(--space-4);
-  padding: var(--space-2) var(--gutter) 0;
+  --gutter: 18px;
+  padding: 12px var(--gutter) 0;
 }
 @media (max-width: 600px) {
   input,
@@ -395,19 +396,23 @@ main {
 /* ---------- month selector ---------- */
 /* ---------- shift widget ---------- */
 .shift-widget {
-  padding: 20px;
-  margin-bottom: var(--space-4);
+  padding: 22px;
+  margin-bottom: 18px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 .shift-widget.active {
   border-color: color-mix(in srgb, var(--brass) 45%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brass) 15%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--brass) 15%, transparent),
+    var(--card-shadow);
 }
 .shift-widget.on-break {
   border-color: color-mix(in srgb, var(--teal) 45%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--teal) 15%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--teal) 15%, transparent),
+    var(--card-shadow);
 }
 .shift-status {
   font-size: var(--text-body-lg);
@@ -420,14 +425,16 @@ main {
 }
 .shift-actions {
   display: flex;
-  gap: 10px;
+  gap: 12px;
 }
 .shift-btn {
   flex: 1;
-  padding: 16px;
+  min-height: 58px;
+  padding: 17px 16px;
   border: none;
   font-weight: var(--weight-bold);
-  font-size: var(--text-body-lg);
+  font-size: 16px;
+  letter-spacing: 0.1px;
   cursor: pointer;
   font-family: var(--font);
   background: linear-gradient(155deg, var(--brass-bright), var(--brass));
@@ -438,8 +445,9 @@ main {
 }
 .shift-widget.idle .shift-btn {
   width: 100%;
-  padding: 18px;
-  font-size: 16px;
+  min-height: 62px;
+  padding: 20px;
+  font-size: 17px;
 }
 .lp-hint {
   margin: 0;
@@ -483,7 +491,7 @@ main {
   align-items: center;
   justify-content: center;
   gap: 18px;
-  margin: 6px 0 16px;
+  margin: 8px 0 18px;
 }
 .month-select button {
   width: 32px;
@@ -504,7 +512,7 @@ main {
 
 /* ---------- ledger card ---------- */
 .ledger-card {
-  padding: 18px 18px 16px;
+  padding: 20px;
   margin-bottom: 18px;
 }
 .ledger-card::before {
@@ -531,10 +539,10 @@ main {
   margin-bottom: 6px;
 }
 .ledger-grid {
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 .ledger-stat {
-  padding: 9px 6px;
+  padding: 11px 6px;
   text-align: center;
 }
 .stat-label {
@@ -583,7 +591,7 @@ main {
 }
 .pay-row {
   font-size: 13px;
-  padding: 5px 0;
+  padding: 6px 0;
   color: var(--ink-dim);
 }
 .pay-row.net {
@@ -615,7 +623,7 @@ main {
 h2 {
   font-size: var(--text-body);
   font-weight: var(--weight-bold);
-  margin: 0 0 var(--space-2);
+  margin: 0 0 12px;
   color: var(--ink);
 }
 .entries-list {
@@ -698,8 +706,8 @@ h2 {
   justify-content: center;
   width: 100%;
   min-height: 54px;
-  margin: 4px 0 16px;
-  padding: 14px 18px;
+  margin: 6px 0 18px;
+  padding: 16px 18px;
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--accent-text);
@@ -775,7 +783,7 @@ h2 {
 .entry-row {
   background: var(--surface);
   border: 1px solid var(--border);
-  padding: 10px 12px;
+  padding: 14px 16px;
   cursor: pointer;
 }
 .entry-row:hover {
@@ -1339,7 +1347,7 @@ input[type="time"]::-webkit-date-and-time-value {
 
 .ledger-grid {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .cal-weekdays,
@@ -1554,7 +1562,7 @@ main {
   touch-action: pan-y;
   /* bleed to the screen edge so card shadows are not clipped by the scroller */
   margin-inline: calc(-1 * var(--gutter));
-  padding: 2px var(--gutter) calc(var(--nav-clearance) + var(--banner-room));
+  padding: 6px var(--gutter) calc(var(--nav-clearance) + var(--banner-room));
   scroll-padding-bottom: calc(var(--nav-clearance) + var(--banner-room));
 }
 /* Short screens: the controls would leave the list almost no room, so the
@@ -1794,25 +1802,25 @@ main.shifts-active .add-entry-trigger {
 
 /* ---------- today tab spacing ---------- */
 main.today-active .shift-widget {
-  margin-bottom: 12px;
-  padding: 16px;
-  gap: 10px;
+  margin-bottom: var(--card-gap);
+  padding: 20px;
+  gap: 14px;
 }
 main.today-active .shift-widget.idle .shift-btn {
-  padding: 16px;
+  padding: 19px;
 }
 main.today-active .ledger-card {
-  padding: 14px 16px 12px;
-  margin-bottom: 12px;
+  padding: 18px;
+  margin-bottom: var(--card-gap);
 }
 main.today-active .punch-strip {
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 main.today-active .ledger-grid {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 main.today-active .pay-row {
-  padding: 3px 0;
+  padding: 4px 0;
   font-size: 12.5px;
 }
 main.today-active .pay-row.net {
@@ -1830,7 +1838,8 @@ main.today-active .sick-note {
 .payslip-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
   padding: 0;
   margin-bottom: 0;
   overflow: hidden;
@@ -1841,7 +1850,7 @@ main.today-active .sick-note {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
+  padding: 16px 20px;
   margin: 0;
 }
 .payslip-card > summary::-webkit-details-marker {
@@ -1865,7 +1874,7 @@ main.today-active .sick-note {
   padding-bottom: 6px;
 }
 .payslip-card > :not(summary) {
-  margin-inline: 16px;
+  margin-inline: 20px;
 }
 .payslip-card > .payslip-actions {
   margin-bottom: 16px;
@@ -2605,9 +2614,10 @@ html[data-theme="light"] .insight-card {
 .insight-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 16px;
-  margin-bottom: 14px;
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+  padding: 20px;
+  margin-bottom: var(--card-gap);
 }
 .insight-card h2 {
   margin-bottom: 14px;
@@ -2661,8 +2671,8 @@ html[data-theme="light"] .insight-card {
 .insight-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 .insights-empty {
   text-align: center;
@@ -2925,6 +2935,11 @@ main.month-loading #entriesContainer {
   --rust: #c0392b;
   --font: "Heebo", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   --radius: 14px;
+  /* Card language: one radius and one soft warm shadow for every card
+     (shift widget, ledger, insights, payslip, entries), matching the
+     20px / 0 10px 30px cards of how-much-left. --card-shadow itself is
+     per-theme, in the palettes below. */
+  --card-radius: 20px;
   /* Type scale (design stage 2). Fixed steps; new text picks a step, it
      does not invent a size. Steps 3-5 of the design plan migrate the
      remaining legacy sizes screen by screen (cards, shift list, settings).
@@ -2951,6 +2966,7 @@ main.month-loading #entriesContainer {
   --space-2: 8px;
   --space-4: 16px;
   --space-6: 24px;
+  --card-gap: 16px;
   /* Floating glass pill (iOS 26 / WhatsApp / Telegram style): the pill
      floats above the content with side and bottom margins; content
      scrolls under it and shows through the glass. Its position is pure
@@ -3043,6 +3059,7 @@ html[data-theme="light"] {
   --amber: #8f5d10;
   --teal: #256b4d;
   --sick: #8e4f86;
+  --card-shadow: 0 10px 30px rgba(60, 48, 28, 0.08);
   --nav-glass: rgba(255, 255, 255, 0.62);
   --nav-glass-strong: rgba(255, 255, 255, 0.92);
   --nav-border: rgba(255, 255, 255, 0.65);
@@ -3062,6 +3079,7 @@ html[data-theme="dark"] {
   --amber: #c98f2e;
   --teal: #4caf85;
   --sick: #c48bbd;
+  --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   --nav-glass: rgba(29, 28, 26, 0.58);
   --nav-glass-strong: rgba(29, 28, 26, 0.94);
   --nav-border: rgba(242, 239, 233, 0.14);
@@ -3186,18 +3204,21 @@ html[data-accent="teal"] {
 }
 .shift-widget {
   border: 1px solid var(--border);
-  border-radius: 22px;
+  border-radius: var(--card-radius);
   background: var(--surface);
-  box-shadow: none;
+  box-shadow: var(--card-shadow);
 }
+/* Clock in/out is the app's one primary action: full bronze gradient,
+   generous height, soft bronze shadow. Secondary (break) stays quiet. */
 .shift-btn {
-  border-radius: 15px;
-  box-shadow: none;
+  border-radius: 16px;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--brass) 28%, transparent);
 }
 .shift-btn.secondary {
   background: var(--surface-2);
   border: 1px solid var(--border);
   color: var(--ink);
+  box-shadow: none;
 }
 .shift-status {
   align-items: center;
@@ -3207,16 +3228,17 @@ html[data-accent="teal"] {
 .ledger-card {
   position: relative;
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: var(--card-radius);
   background: var(--surface);
   border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
 }
 .net-hero {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  margin-bottom: 14px;
+  gap: 4px;
+  margin-bottom: 18px;
   border: 0;
 }
 .net-hero-value {
@@ -3255,7 +3277,7 @@ html[data-accent="teal"] {
 }
 .ledger-stat {
   overflow: hidden;
-  border-radius: 13px;
+  border-radius: 14px;
   background: var(--surface-2);
   border: 0;
 }
@@ -3290,7 +3312,7 @@ html[data-accent="teal"] {
   border: 0;
 }
 .add-entry-trigger {
-  border-radius: 14px;
+  border-radius: 16px;
 }
 .list-header {
   align-items: center;
@@ -3375,13 +3397,14 @@ html[data-accent="teal"] {
   background: var(--surface-2);
 }
 .entry-row {
-  border-radius: 16px;
+  border-radius: 18px;
+  box-shadow: var(--card-shadow);
 }
 .swipe-wrap {
   position: relative;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: 18px;
 }
 .entry-secondary-actions {
   grid-column: 1/-1;
