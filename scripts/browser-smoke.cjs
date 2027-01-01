@@ -46,8 +46,8 @@ for(const tab of ['today','shifts','insights']){
     const content=[...area.children].filter(e=>e.getBoundingClientRect().height).pop()||area;
     return {bottom:innerHeight-r.bottom,clearance:parseFloat(getComputedStyle(scroller).paddingBottom),navTop:r.top,lastBottom:content.getBoundingClientRect().bottom,tab:nav.dataset.active};
   });
-  assert.equal(geometry.bottom,0,'bar stays anchored to the bottom edge; the safe area is padding inside it');
-  assert.equal(geometry.clearance,102,'one scrollable clearance includes the bar, safe area and 12px spacing');
+  assert.equal(geometry.bottom,38,'pill floats above the safe area (34px inset + 4px)');
+  assert.equal(geometry.clearance,114,'one scrollable clearance includes pill height, float offset and 14px spacing');
   assert.ok(geometry.lastBottom<=geometry.navTop-10,'last content scrolls above the bar');
   assert.equal(geometry.tab,tab);
 }
