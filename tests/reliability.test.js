@@ -19,6 +19,7 @@ function shifts({ days = {}, active = null, failDelete = false, failWrite = fals
   const messages = [], cache = [];
   const now = new Date(2026,10,26,14).getTime();
   const c = vm.createContext({ currentUserId:'owner', monthChangeBusy:false, shiftActionBusy:false, transitionNext:false,
+    settings:{ hourlyRate:40, regularHours:8, sickDayHours:8, ot125Hours:2, monthlyCap:120, freeBreakMinutes:40, deductions:[], additions:[] },
     currentDate:new Date(2026,10,26), activeSession:clone(active), earlierEntryDraft:null, AttendanceCalc:C, AttendanceRecords:require('../records.js'), deepClone:clone,
     nowTimeStr:()=> '14:00', todayStr:()=>date, Date:class extends Date { static now(){ return now; } },
     updateShiftBusy(){}, render(){}, showToast:m=>messages.push(m), console:quiet, monthKey:mk,

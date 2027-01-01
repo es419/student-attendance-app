@@ -39,9 +39,10 @@ test('cancelled sheet drag restores the sheet without dismissing the editor',()=
 const telegramSource=fs.readFileSync(require.resolve('../supabase/functions/attendance-telegram/index.ts'),'utf8');
 // This isolated function only has two string parameter annotations and one MonthData cast.
 const action=telegramSource.slice(telegramSource.indexOf('async function performAction('),telegramSource.indexOf('function elapsedText(')).replace(/: string/g,'').replace(/ as MonthData/g,'');
-function bot(days={},active=null,failDelete=false){
+function bot(days={},active=null,failDelete=false,monthExists=true){
   const db={'attendance:2026-11':{days:JSON.parse(JSON.stringify(days))},...(active?{activeSession:JSON.parse(JSON.stringify(active))}:{})};
-  const c=vm.createContext({loadState:async()=>({now:{date:'2026-11-26',time:'14:00'},settings:{},activeSession:db.activeSession||null,monthKey:'attendance:2026-11',monthData:JSON.parse(JSON.stringify(db['attendance:2026-11']))}),
+  const c=vm.createContext({loadState:async()=>({now:{date:'2026-11-26',time:'14:00'},settings:{hourlyRate:40,deductions:[{id:'p',name:'פנסיה',percent:10}]},activeSession:db.activeSession||null,monthKey:'attendance:2026-11',monthExists,monthData:JSON.parse(JSON.stringify(db['attendance:2026-11']))}),
+    settingsSnapshot:s=>({hourlyRate:s.hourlyRate,deductions:s.deductions}),
     setKv:async(user,key,value)=>{db[key]=JSON.parse(JSON.stringify(value))},deleteKv:async(user,key)=>{if(failDelete)throw Error('offline');delete db[key]},
     elapsedMinutesSince:()=>360,MAX_SHIFT_MINUTES:960,isOnBreak:()=>false,breakMinutes:()=>0,cancelAttendanceReminders:async()=>{},cancelReminder:async()=>{},scheduleTelegramClockOutReminders:async()=>{},ATTENDANCE_REMINDER_MESSAGES:{}});
   vm.runInContext(action,c);return {c,db};
@@ -59,4 +60,13 @@ test('Telegram clock-out keeps an unrelated saved shift intact',async()=>{
 });
 test('Telegram failed close propagates failure and keeps the session for retry',async()=>{
   const h=bot({},{date:'2026-11-26',checkIn:'08:00',breaks:[]},true);await assert.rejects(h.c.performAction('owner','clock_out'));assert.ok(h.db.activeSession);assert.equal(h.db['attendance:2026-11'].days['2026-11-26'].out,'14:00');
+});
+
+test('Telegram clock-out snapshots settings only when creating the month record',async()=>{
+  const created=bot({},{date:'2026-11-26',checkIn:'08:00',breaks:[]},false,false);
+  await created.c.performAction('owner','clock_out');
+  assert.deepEqual(created.db['attendance:2026-11'].settingsSnapshot,{hourlyRate:40,deductions:[{id:'p',name:'פנסיה',percent:10}]});
+  const existing=bot({},{date:'2026-11-26',checkIn:'08:00',breaks:[]});
+  await existing.c.performAction('owner','clock_out');
+  assert.equal(existing.db['attendance:2026-11'].settingsSnapshot,undefined);
 });

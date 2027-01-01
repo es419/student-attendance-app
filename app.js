@@ -438,7 +438,8 @@ async function checkCapWarningOnce(){
   if(!sub) return; // push not enabled — nothing to send
 
   const calc = computeMonth();
-  const remaining = settings.monthlyCap - calc.rawTotal;
+  const monthlyCap = AttendanceCalc.settingsForMonth(monthData, settings).monthlyCap;
+  const remaining = monthlyCap - calc.rawTotal;
   if(remaining > settings.capWarnHours) return; // not close enough yet
 
   const thisMonthKey = monthKey(new Date());
@@ -452,7 +453,7 @@ async function checkCapWarningOnce(){
     await supabaseClient.from('break_reminders').insert({
       user_id: userId,
       fire_at: new Date().toISOString(),
-      message: `שים לב: הגעת ל-${fmtHours(calc.rawTotal)} מתוך ${settings.monthlyCap} שעות החודש`
+      message: `שים לב: הגעת ל-${fmtHours(calc.rawTotal)} מתוך ${monthlyCap} שעות החודש`
     });
     await kvSet('capWarningState', { month: thisMonthKey });
   }catch(e){
@@ -712,11 +713,19 @@ async function mutateMonth(mk, mutator){
   const run = async () => {
     if(!userId || userId !== currentUserId) throw new Error('Account changed before month edit');
     const key = `attendance:${mk}`;
-    const latest = (await kvGetStrict(key)) || { days:{} };
+    const saved = await kvGetStrict(key);
+    const latest = saved || { days:{} };
     if(userId !== currentUserId) throw new Error('Account changed during month edit');
     if(!latest.days || typeof latest.days !== 'object') latest.days = {};
     const before = deepClone(latest.days);
     mutator(latest);
+    // Freeze the pay settings into a brand-new month record, once, at creation.
+    // An existing record is never given a snapshot retroactively and an
+    // existing snapshot is never overwritten — even if the settings changed
+    // mid-month, the whole month keeps the settings it started with. Months
+    // created before snapshots existed therefore keep falling back to the
+    // current settings (see AttendanceCalc.settingsForMonth).
+    if(!saved) AttendanceCalc.attachSettingsSnapshot(latest, settings);
     AttendanceRecords.recordChanges(latest, before);
     const ok = await kvSet(key, latest);
     if(!ok) throw new Error('failed to save month');
@@ -1026,7 +1035,14 @@ function tickShiftTimer(){
 }
 
 // ---- calculation (pure logic lives in calc.js) ----
-function computeMonth(monthDataArg){ return AttendanceCalc.computeMonth(monthDataArg || monthData, settings); }
+// Every month calculation (summary, payslip comparison, Excel/PDF export,
+// all-history export) goes through here, so a month with a settingsSnapshot
+// is always calculated with its own frozen settings and a month without one
+// falls back to the current settings.
+function computeMonth(monthDataArg){
+  const md = monthDataArg || monthData;
+  return AttendanceCalc.computeMonth(md, AttendanceCalc.settingsForMonth(md, settings));
+}
 
 async function getAllMonthsData(){
     const userId = currentUserId;
@@ -1116,7 +1132,7 @@ async function exportMonthToExcel(calc){
   const summaryRows = [
     ['סיכום שכר', `${HE_MONTHS[currentDate.getMonth()]} ${currentDate.getFullYear()}`],
     [],
-    ['שכר שעתי', settings.hourlyRate],
+    ['שכר שעתי', AttendanceCalc.settingsForMonth(monthData, settings).hourlyRate],
     ['ימי מחלה', calc.sickDays],
     ['שעות מחלה (ששולמו)', round2(calc.sickHours)],
     ['שעות רגילות (ששולמו)', round2(calc.paidRegular)],
@@ -1287,8 +1303,11 @@ function renderNow(){
   main.classList.remove('editor-open');
   document.getElementById('entryEditorOverlay')?.remove();
   const calc = computeMonth();
-  const capPct = Math.min(100, (calc.rawTotal / settings.monthlyCap) * 100);
-  const overPct = calc.capExceeded ? 100 - (settings.monthlyCap/calc.rawTotal*100) : 0;
+  // Cap/break/sick figures shown for this month use the month's own snapshot
+  // when it has one, matching the calculation above.
+  const monthSettings = AttendanceCalc.settingsForMonth(monthData, settings);
+  const capPct = Math.min(100, (calc.rawTotal / monthSettings.monthlyCap) * 100);
+  const overPct = calc.capExceeded ? 100 - (monthSettings.monthlyCap/calc.rawTotal*100) : 0;
 
   const showList = activeTab === 'shifts';
   shiftsListStale = !showList;
@@ -1306,8 +1325,8 @@ function renderNow(){
       </div>
       <div class="cap-label">
         <span>0</span>
-        <span class="cap-remaining">${calc.capExceeded ? 'חריגה מהתקרה' : `נותרו ${fmtHours(Math.max(0, settings.monthlyCap - calc.rawTotal))} ש׳`}</span>
-        <span><bdi>${fmtHours(calc.rawTotal)}</bdi> מתוך ${settings.monthlyCap} שעות</span>
+        <span class="cap-remaining">${calc.capExceeded ? 'חריגה מהתקרה' : `נותרו ${fmtHours(Math.max(0, monthSettings.monthlyCap - calc.rawTotal))} ש׳`}</span>
+        <span><bdi>${fmtHours(calc.rawTotal)}</bdi> מתוך ${monthSettings.monthlyCap} שעות</span>
       </div>
       <div class="punch-strip">
         <div class="punch-fill${animateNext ? ' grow' : ''}">
@@ -1324,8 +1343,8 @@ function renderNow(){
         <div class="ledger-stat"><span class="stat-label">סה"כ בפועל</span><span class="stat-value mono">${fmtHours(calc.rawTotal)}</span></div>
       </div>
 
-      ${calc.capExceeded ? `<div class="cap-warning">חרגת מ-${settings.monthlyCap} שעות החודש — כ-${fmtHours(calc.unpaid)} שעות לא ישולמו לפי החוזה.</div>` : ''}
-      ${calc.excessBreakMinTotal > 0 ? `<div class="break-note">${ICONS.coffee}החודש נוכו ${Math.round(calc.excessBreakMinTotal)} דק׳ (${fmtHours(calc.excessBreakMinTotal/60)} ש׳) בגין חריגות הפסקה מעבר ל-${settings.freeBreakMinutes} הדק׳ הפטורות ליום.</div>` : ''}
+      ${calc.capExceeded ? `<div class="cap-warning">חרגת מ-${monthSettings.monthlyCap} שעות החודש — כ-${fmtHours(calc.unpaid)} שעות לא ישולמו לפי החוזה.</div>` : ''}
+      ${calc.excessBreakMinTotal > 0 ? `<div class="break-note">${ICONS.coffee}החודש נוכו ${Math.round(calc.excessBreakMinTotal)} דק׳ (${fmtHours(calc.excessBreakMinTotal/60)} ש׳) בגין חריגות הפסקה מעבר ל-${monthSettings.freeBreakMinutes} הדק׳ הפטורות ליום.</div>` : ''}
       ${calc.sickDays > 0 ? `<div class="sick-note">נכללו ${calc.sickDays} ימי מחלה (${fmtHours(calc.sickHours)} שעות), לפי התקן שהוגדר.</div>` : ''}
 
       <details id="salaryDetails" class="salary-details" ${salaryDetailsOpen?'open':''}><summary>פירוט חישוב השכר</summary><div class="pay-breakdown">
@@ -1373,7 +1392,7 @@ function renderNow(){
         <label class="entry-note-field">הערה (לא חובה) <input type="text" id="entryNote" maxlength="80" placeholder="למשל: ישיבת צוות"></label>
         <div class="entry-tags" id="entryTags" role="group" aria-label="תגית ליום"><button type="button" data-tag="remote">מהבית</button><button type="button" data-tag="holiday">בחג</button></div>
         <p class="stale-note" id="staleNote" hidden>${ICONS.warn} משמרת שלא נסגרה — הזן את שעת היציאה האמיתית ושמור כדי לסגור אותה.</p>
-        <p class="sick-entry-note" id="sickDayNote" hidden>${Number(settings.sickDayHours) > 0 ? `מחלה: ${fmtHours(settings.sickDayHours)} שעות בתעריף רגיל, בתשלום מהיום הראשון.` : 'כדי להזין יום מחלה, הגדירו תחילה את שעות התקן בהגדרות.'}</p>
+        <p class="sick-entry-note" id="sickDayNote" hidden>${Number(monthSettings.sickDayHours) > 0 ? `מחלה: ${fmtHours(monthSettings.sickDayHours)} שעות בתעריף רגיל, בתשלום מהיום הראשון.` : 'כדי להזין יום מחלה, הגדירו תחילה את שעות התקן בהגדרות.'}</p>
         <button type="submit">שמור יום</button>
         <div class="entry-secondary-actions"><button type="button" id="duplicateEntryBtn">שכפול ליום אחר</button><button type="button" id="entryHistoryBtn">היסטוריית היום</button></div>
       </form>
@@ -1495,7 +1514,7 @@ async function renderInsights(){
   const rows = Object.keys(all).filter(mk => Object.keys(all[mk]?.days || {}).length).sort().slice(-6).map(mk => {
     const md = { days:{}, ...(all[mk] || {}) };
     try{
-      const c = AttendanceCalc.computeMonth(md, summarySettings);
+      const c = AttendanceCalc.computeMonth(md, AttendanceCalc.settingsForMonth(md, summarySettings));
       const workedDays = Object.entries(md.days).filter(([d, e]) => e && e.type !== 'sick' && c.perDay[d].total > 0);
       return { mk, hours:c.rawTotal, worked:workedDays.length,
         workHours:workedDays.reduce((sum, [d]) => sum + c.perDay[d].total, 0), days:Object.fromEntries(workedDays) };
@@ -1982,7 +2001,8 @@ function buildCalendar(calc){
   const daysInMonth = new Date(year, month+1, 0).getDate();
   const todayString = todayStr();
   const weekdayLabels = ['א','ב','ג','ד','ה','ו','ש'];
-  const refHours = Number(settings.regularHours) > 0 ? Number(settings.regularHours) : 8;
+  const monthRegularHours = Number(AttendanceCalc.settingsForMonth(monthData, settings).regularHours);
+  const refHours = monthRegularHours > 0 ? monthRegularHours : 8;
 
   let cells = '';
   for(let i=0;i<firstWeekday;i++){

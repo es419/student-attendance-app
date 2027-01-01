@@ -25,7 +25,61 @@ const DEFAULT_SETTINGS = {
   checkInReminderTime: "08:00",
   checkOutReminderTime: "16:00",
   checkOutRepeatMinutes: 30,
+  deductions: [
+    { id: 'pension', name: 'פנסיה', percent: 6 },
+    { id: 'keren', name: 'קרן השתלמות', percent: 2.5 },
+    { id: 'bituach', name: 'ביטוח לאומי ובריאות', percent: 3.5 }
+  ],
+  additions: [
+    { id: 'travel', name: 'נסיעות', amount: 0 }
+  ]
 };
+
+// Pay-relevant settings frozen into a month record at creation
+// (`settingsSnapshot`), mirroring SETTINGS_SNAPSHOT_FIELDS in calc.js —
+// tests/telegram-consistency.test.js fails if the two lists drift apart.
+const SETTINGS_SNAPSHOT_FIELDS = [
+  "hourlyRate", "regularHours", "sickDayHours", "ot125Hours",
+  "monthlyCap", "freeBreakMinutes", "deductions", "additions",
+];
+
+type SettingsSnapshot = Record<string, unknown>;
+
+// Copy of the snapshot fields present in `settings` (absent fields stay
+// absent; readers fall back to the current settings for them).
+function settingsSnapshot(settings: Record<string, unknown>): SettingsSnapshot | null {
+  const snapshot: SettingsSnapshot = {};
+  for (const field of SETTINGS_SNAPSHOT_FIELDS) {
+    const value = settings[field];
+    if (value !== undefined) {
+      snapshot[field] = Array.isArray(value)
+        ? value.map((item) => item && typeof item === "object" ? { ...item } : item)
+        : value;
+    }
+  }
+  return Object.keys(snapshot).length ? snapshot : null;
+}
+
+// Effective settings for one month: its snapshot when present, otherwise the
+// current settings (pre-snapshot months keep behaving as before). Mirrors
+// AttendanceCalc.settingsForMonth in calc.js.
+function settingsForMonth(
+  monthData: MonthData,
+  currentSettings: Record<string, unknown>,
+): Record<string, unknown> {
+  const snapshot = monthData?.settingsSnapshot;
+  if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) return currentSettings;
+  const effective: Record<string, unknown> = { ...currentSettings };
+  for (const field of SETTINGS_SNAPSHOT_FIELDS) {
+    const value = (snapshot as SettingsSnapshot)[field];
+    if (value !== undefined) {
+      effective[field] = Array.isArray(value)
+        ? value.map((item) => item && typeof item === "object" ? { ...item } : item)
+        : value;
+    }
+  }
+  return effective;
+}
 
 type TelegramUser = { id: number; username?: string; first_name?: string };
 type TelegramChat = { id: number; type: string };
@@ -39,7 +93,7 @@ type ActiveSession = {
   breaks: Array<{ start: string; end: string | null; reminderId?: string }>;
 };
 
-type MonthData = { days: Record<string, { in?: string; out?: string; brk?: number; type?: 'work' | 'sick'; note?: string; tag?: string }>; history?: Array<{id:string;date:string;at:string;source:string;before:unknown;after:unknown}> };
+type MonthData = { days: Record<string, { in?: string; out?: string; brk?: number; type?: 'work' | 'sick'; note?: string; tag?: string }>; history?: Array<{id:string;date:string;at:string;source:string;before:unknown;after:unknown}>; settingsSnapshot?: SettingsSnapshot };
 
 // Constant-time string comparison (avoids leaking the secret through timing).
 function safeEqual(a: string, b: string) {
@@ -254,6 +308,9 @@ async function loadState(userId: string) {
     settings: { ...DEFAULT_SETTINGS, ...(rows.settings ?? {}) },
     activeSession: (rows.activeSession ?? null) as ActiveSession | null,
     monthData: (rows[monthKey] ?? { days: {} }) as MonthData,
+    // Whether the month record already exists on the server: only a brand-new
+    // record gets a settingsSnapshot, an existing one is never backfilled.
+    monthExists: rows[monthKey] != null,
     monthKey,
   };
 }
@@ -405,6 +462,7 @@ async function performAction(userId: string, action: string) {
     const sessionMonth = session.date.slice(0, 7);
     const key = `attendance:${sessionMonth}`;
     const rows = key === state.monthKey ? { [key]: state.monthData } : await getKv(userId, [key]);
+    const isNewMonth = key === state.monthKey ? !state.monthExists : rows[key] == null;
     const monthData = (rows[key] ?? { days: {} }) as MonthData;
     if (!monthData.days) monthData.days = {};
     const existing = monthData.days[session.date];
@@ -412,6 +470,12 @@ async function performAction(userId: string, action: string) {
       return "כבר קיים רישום אחר לתאריך הזה. המשמרת נשארה פתוחה; יש לתקן את הרישום באפליקציה.";
     }
     monthData.days[session.date] = { ...existing, type: 'work', in: checkin, out: checkout, brk: totalBreak };
+    // Freeze the pay settings into a brand-new month record, once, at
+    // creation; never backfill or overwrite (same rule as app.js mutateMonth).
+    if (isNewMonth && monthData.settingsSnapshot === undefined) {
+      const snapshot = settingsSnapshot(state.settings);
+      if (snapshot) monthData.settingsSnapshot = snapshot;
+    }
     const nextEntry=monthData.days[session.date];
     if(JSON.stringify(existing??null)!==JSON.stringify(nextEntry)){
       monthData.history=[...(monthData.history??[]),{id:`${Date.now()}-${Math.random().toString(36).slice(2)}`,date:session.date,at:new Date().toISOString(),source:'telegram',before:existing??null,after:nextEntry}].slice(-500);
@@ -475,7 +539,8 @@ async function todayText(userId: string) {
   const saved = state.monthData.days?.[today];
   const lines = [`📋 היום — ${today}`];
   if (saved?.type === 'sick') {
-    lines.push(`יום מחלה · ${Number(state.settings.sickDayHours) || 0} שעות בתקן`);
+    const monthSettings = settingsForMonth(state.monthData, state.settings);
+    lines.push(`יום מחלה · ${Number(monthSettings.sickDayHours) || 0} שעות בתקן`);
   } else if (saved) {
     lines.push(`כניסה: ${saved.in ?? '—'}`, `יציאה: ${saved.out ?? '—'}`, `הפסקות: ${saved.brk || 0} דק׳`);
   } else {
@@ -503,8 +568,9 @@ async function monthText(userId: string) {
   const dates = Object.keys(state.monthData.days ?? {}).sort();
   const lines = [`📅 נוכחות ${state.now.month}`];
   let total = 0;
-  const freeBreak = Number(state.settings.freeBreakMinutes) || 0;
-  const sickDayHours = Number(state.settings.sickDayHours) || 0;
+  const monthSettings = settingsForMonth(state.monthData, state.settings);
+  const freeBreak = Number(monthSettings.freeBreakMinutes) || 0;
+  const sickDayHours = Number(monthSettings.sickDayHours) || 0;
   for (const date of dates) {
     const entry = state.monthData.days[date];
     const hours = dayHours(entry, freeBreak, sickDayHours);
@@ -513,7 +579,7 @@ async function monthText(userId: string) {
     lines.push(`${date.slice(8, 10)}/${date.slice(5, 7)}  ${description}  · ${hours.toFixed(1)} ש׳`);
   }
   if (!dates.length) lines.push("אין עדיין משמרות שמורות החודש.");
-  const cap = Number(state.settings.monthlyCap) || 0;
+  const cap = Number(monthSettings.monthlyCap) || 0;
   lines.push("", `סה״כ: ${total.toFixed(1)} שעות`);
   if (cap > 0) lines.push(`יעד: ${cap} · נותרו: ${Math.max(0, cap - total).toFixed(1)} שעות`);
   return { text: lines.join("\n"), session: state.activeSession };

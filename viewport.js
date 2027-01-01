@@ -18,16 +18,25 @@
     const height=positive(fixedHeight)?fixedHeight:positive(innerHeight)?innerHeight:0;
     const unzoomed=Math.abs(scale-1)<0.03;
     const visible=unzoomed&&positive(visualHeight);
-    const top=visible?Math.max(0,Math.min(visualTop,height)):0;
-    const visualEnd=visible?Math.min(height,top+visualHeight):height;
-    const bottom=Math.max(0,height-visualEnd);
     const keyboard=typing&&visible&&Math.max(height,innerHeight,baselineHeight)-visualHeight>120;
+    // Only a real keyboard may shrink the app frame. Every other visual-
+    // viewport difference (Safari toolbar showing/hiding, visual panning,
+    // rubber-banding, a stale offsetTop while resuming) is already handled
+    // by the fixed layout viewport; mirroring it into --viewport-top/bottom
+    // moved the whole frame, so the bottom bar visibly jumped on resume and
+    // whenever the toolbar state changed between leaving and returning.
+    const top=keyboard?Math.max(0,Math.min(visualTop,height)):0;
+    const visualEnd=visible?Math.min(height,top+visualHeight):height;
+    const bottom=keyboard?Math.max(0,height-visualEnd):0;
     // Keep the old letterboxed icon usable while the user reinstalls. No
-    // normal/native status-bar height is counted as bottom clearance.
+    // normal/native status-bar height is counted as bottom clearance. The
+    // safe inset is stable per device/orientation and is never reduced by a
+    // transient visual-viewport gap, so the bar cannot flip between the
+    // full inset and a small fallback.
     const excluded=legacyStatusBarGap({fixedHeight:height,screenHeight,safeTop,standaloneIOS,scale})
       ?Math.max(0,screenHeight-height):0;
-    const safe=Math.max(0,safeBottom-bottom-Math.min(safeBottom,excluded));
-    return {top:Math.round(top),bottom:Math.round(bottom),keyboard,navBottom:Math.max(8,Math.ceil(safe))};
+    const safe=Math.max(0,safeBottom-Math.min(safeBottom,excluded));
+    return {top:Math.round(top),bottom:Math.round(bottom),keyboard,navSafeBottom:Math.ceil(safe)};
   }
   function install(win){
     const doc=win.document,root=doc.documentElement,probe=doc.getElementById('viewportProbe');
@@ -35,9 +44,9 @@
     const vv=win.visualViewport;
     const ios=win.CSS?.supports?.('-webkit-touch-callout','none')===true;
     const standaloneIOS=ios&&(win.navigator.standalone===true||win.matchMedia('(display-mode: standalone)').matches);
-    let latest={},scheduled=false,baselineHeight=0;
+    let latest={},frame=0,baselineHeight=0;
     function sync(){
-      scheduled=false;
+      frame=0;
       const fixed=probe.getBoundingClientRect(),style=win.getComputedStyle(probe);
       if(!positive(fixed.height))return;
       const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(doc.activeElement?.tagName||'');
@@ -47,15 +56,29 @@
         safeBottom:parseFloat(style.paddingBottom)||0,safeTop:parseFloat(style.paddingTop)||0,screenHeight:win.screen?.height,standaloneIOS};
       const next=geometry(metrics);latest={...metrics,...next,legacyStatusBarGap:legacyStatusBarGap(metrics)};
       const hint=doc.getElementById('layoutInstallHint');if(hint)hint.hidden=!latest.legacyStatusBarGap;
-      for(const [key,value] of [['--viewport-top',next.top],['--viewport-bottom',next.bottom],['--nav-bottom',next.navBottom]])
+      for(const [key,value] of [['--viewport-top',next.top],['--viewport-bottom',next.bottom],['--nav-safe-bottom',next.navSafeBottom]])
         if(root.style.getPropertyValue(key)!==value+'px')root.style.setProperty(key,value+'px');
       root.classList.toggle('keyboard-open',next.keyboard);
     }
-    function schedule(){if(!scheduled){scheduled=true;win.requestAnimationFrame(sync);}}
+    function schedule(){if(!frame)frame=win.requestAnimationFrame(sync);}
+    // Resume must be correct on the first painted frame, not one rAF later:
+    // a pending frame can be frozen while backgrounded, and the stale inline
+    // values would paint first and then jump. Sync synchronously instead.
+    function syncNow(){if(frame){win.cancelAnimationFrame(frame);frame=0;}sync();}
+    // Leaving the app: drop every transient keyboard/pan offset so the
+    // snapshot and the first resume frame show the bar in its stable place.
+    // --nav-safe-bottom is stable per device/orientation and stays.
+    function resetTransient(){
+      if(frame){win.cancelAnimationFrame(frame);frame=0;}
+      for(const key of ['--viewport-top','--viewport-bottom'])
+        if(root.style.getPropertyValue(key)!=='0px')root.style.setProperty(key,'0px');
+      root.classList.remove('keyboard-open');
+    }
     sync();
     win.addEventListener('resize',schedule);win.addEventListener('orientationchange',()=>{baselineHeight=0;schedule();});
-    win.addEventListener('pageshow',schedule);vv?.addEventListener('resize',schedule);vv?.addEventListener('scroll',schedule);
-    doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)schedule();});
+    win.addEventListener('pageshow',syncNow);win.addEventListener('pagehide',resetTransient);
+    vv?.addEventListener('resize',schedule);vv?.addEventListener('scroll',schedule);
+    doc.addEventListener('visibilitychange',()=>{if(doc.hidden)resetTransient();else syncNow();});
     doc.addEventListener('focusin',schedule);doc.addEventListener('focusout',schedule);
     // Opt-in diagnostic strictly limited to layout dimensions; no attendance,
     // salary amounts, credentials, or any user records.

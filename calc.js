@@ -49,6 +49,67 @@
     return { total, regular, ot125, ot150, excessBreakMin, type: 'work' };
   }
 
+  // ---- per-month settings snapshot ----
+  // A month record may carry `settingsSnapshot`: the pay-relevant settings that
+  // were in effect when the record was first created, so later changes to the
+  // hourly rate / deduction percents do not rewrite historical months. Only the
+  // fields computeMonth/dayHours actually read are snapshotted; appearance,
+  // reminders, cap-warning threshold and the work plan stay current-settings.
+  const SETTINGS_SNAPSHOT_FIELDS = [
+    'hourlyRate', 'regularHours', 'sickDayHours', 'ot125Hours',
+    'monthlyCap', 'freeBreakMinutes', 'deductions', 'additions'
+  ];
+
+  const cloneSettingValue = (value) => Array.isArray(value)
+    ? value.map(item => item && typeof item === 'object' ? { ...item } : item)
+    : value;
+
+  // The snapshot to store for `settings`, or null when there is nothing usable.
+  // Fields that are absent stay absent (never invented here); readers fall back
+  // to the current settings for them. The result is a copy: later edits to the
+  // live settings object must not leak into a stored snapshot.
+  function settingsSnapshot(settings) {
+    if (!settings || typeof settings !== 'object') return null;
+    const snapshot = {};
+    for (const field of SETTINGS_SNAPSHOT_FIELDS) {
+      if (settings[field] !== undefined) snapshot[field] = cloneSettingValue(settings[field]);
+    }
+    return Object.keys(snapshot).length ? snapshot : null;
+  }
+
+  // Attach a snapshot to a month record that does not have one yet. Callers
+  // decide *when* this is allowed (only for a newly created record — see
+  // mutateMonth in app.js and the bot's clock-out); this helper only guarantees
+  // an existing snapshot is never overwritten. Returns true when it attached.
+  function attachSettingsSnapshot(monthData, settings) {
+    if (!monthData || typeof monthData !== 'object') return false;
+    if (monthData.settingsSnapshot !== undefined) return false;
+    const snapshot = settingsSnapshot(settings);
+    if (!snapshot) return false;
+    monthData.settingsSnapshot = snapshot;
+    return true;
+  }
+
+  // Effective settings for one month: its snapshot when present, otherwise the
+  // current settings (months created before snapshots existed keep behaving
+  // exactly as before). A missing/corrupt snapshot field falls back to the
+  // current value for that field only, so a partial snapshot can never crash
+  // or silently zero a calculation.
+  function settingsForMonth(monthData, currentSettings) {
+    const snapshot = monthData && typeof monthData === 'object' ? monthData.settingsSnapshot : null;
+    if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return currentSettings;
+    const effective = { ...currentSettings };
+    for (const field of SETTINGS_SNAPSHOT_FIELDS) {
+      if (snapshot[field] !== undefined) effective[field] = cloneSettingValue(snapshot[field]);
+    }
+    for (const field of ['deductions', 'additions']) {
+      if (!Array.isArray(effective[field])) {
+        effective[field] = Array.isArray(currentSettings?.[field]) ? cloneSettingValue(currentSettings[field]) : [];
+      }
+    }
+    return effective;
+  }
+
   function computeMonth(monthData, settings) {
     const md = monthData || { days: {} };
     const days = md.days || {};
@@ -142,6 +203,7 @@
 
   return {
     earlierEntryError, MAX_SHIFT_MINUTES, timeToMinutes, minutesBetween, shiftMinutes, dayHours, computeMonth,
-    isStaleSession, sessionBreakMinutes, netElapsedMinutes
+    isStaleSession, sessionBreakMinutes, netElapsedMinutes,
+    SETTINGS_SNAPSHOT_FIELDS, settingsSnapshot, attachSettingsSnapshot, settingsForMonth
   };
 });
