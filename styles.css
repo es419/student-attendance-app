@@ -2929,7 +2929,7 @@ main.month-loading #entriesContainer {
      does not invent a size. Steps 3-5 of the design plan migrate the
      remaining legacy sizes screen by screen (cards, shift list, settings).
      Documented exceptions that stay off-scale: bottom-nav tab labels and
-     chips (10.5px, pill/dense geometry), form inputs (16px !important,
+     chips (12px nav labels / 10.5px chips, pill/dense geometry), form inputs (16px !important,
      iOS zoom prevention) and glyph chevrons sized as icons. */
   --text-caption: 11px;
   --text-small: 12.5px;
@@ -3045,9 +3045,8 @@ html[data-theme="light"] {
   --sick: #8e4f86;
   --nav-glass: rgba(255, 255, 255, 0.62);
   --nav-glass-strong: rgba(255, 255, 255, 0.92);
-  --nav-border: rgba(255, 255, 255, 0.65);
-  --nav-highlight: rgba(255, 255, 255, 0.55);
-  --nav-active-bg: rgba(28, 27, 24, 0.08);
+  --nav-border: rgba(255, 255, 255, 0.75);
+  --nav-highlight: rgba(255, 255, 255, 0.6);
 }
 html[data-theme="dark"] {
   --bg: #121110;
@@ -3064,9 +3063,8 @@ html[data-theme="dark"] {
   --sick: #c48bbd;
   --nav-glass: rgba(29, 28, 26, 0.58);
   --nav-glass-strong: rgba(29, 28, 26, 0.94);
-  --nav-border: rgba(242, 239, 233, 0.14);
+  --nav-border: rgba(242, 239, 233, 0.16);
   --nav-highlight: rgba(242, 239, 233, 0.12);
-  --nav-active-bg: rgba(242, 239, 233, 0.13);
 }
 html[data-accent="copper"] {
   --brass: #c17f5a;
@@ -3075,10 +3073,12 @@ html[data-accent="teal"] {
   --brass: #2b8a86;
   --brass-bright: #4db3ad; }
 
-/* Floating Liquid-Glass pill (iOS 26 style): fully rounded, side margins, lifted above
-   the home indicator, content scrolls underneath and refracts through
-   the blur. Anchored by CSS only -- no visualViewport input, so the
-   jump fix from the full-width bar carries over unchanged. */
+/* Floating Liquid-Glass pill, in the language of es419/how-much-left
+   ("כמה נשאר לי באמת"): fully rounded glass capsule, 6px inner padding,
+   a bronze-tinted indicator that slides between tabs, 12px labels under
+   20px line icons. Side margins, lifted bottom and height stay exactly
+   as the viewport-jump fix set them: anchored by CSS only, no
+   visualViewport input, safe-area counted once in --nav-float-bottom. */
 .bottom-nav.tab-bar {
   position: absolute;
   inset-inline: max(16px, env(safe-area-inset-left, 0px))
@@ -3087,18 +3087,15 @@ html[data-accent="teal"] {
   height: var(--nav-height);
   margin: 0;
   display: flex;
-  gap: 2px;
-  padding: 5px;
+  gap: 0;
+  padding: 6px;
   border: 1px solid var(--nav-border);
   border-radius: 999px;
   /* Strong fallback for browsers without backdrop filtering. */
   background: var(--nav-glass-strong);
   box-shadow:
-    inset 0 1px 0 var(--nav-highlight),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.04),
-    0 1px 2px rgba(28, 27, 24, 0.08),
-    0 8px 24px rgba(28, 27, 24, 0.14),
-    0 20px 48px rgba(28, 27, 24, 0.12);
+    0 18px 40px rgba(40, 32, 18, 0.18),
+    inset 0 1px 0 var(--nav-highlight);
   z-index: 30;
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -3122,15 +3119,16 @@ html[data-accent="teal"] {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
   min-height: 44px;
-  padding: 3px 2px;
+  padding: 7px 4px;
+  z-index: 1;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--ink-dim);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.1px;
   line-height: 1.2;
@@ -3139,22 +3137,29 @@ html[data-accent="teal"] {
   /* Colour only: no position animation, nothing that can jump. */
   transition: color 0.18s ease, transform 0.15s var(--ease-out);
 }
-/* Active-tab capsule behind icon+label, iOS-style. Fades/scales in
-   place; the button itself never moves. */
-.bottom-nav .tab-btn::before {
-  content: "";
+/* Sliding active indicator, as in how-much-left: one bronze-tinted
+   capsule a third of the pill wide, springing between tabs. Position is
+   pure CSS from the nav's data-active (app.js already maintains it), so
+   no JS measures or moves the bar. RTL: the first tab sits at the
+   inline-start (right) edge and later tabs step left, hence negative
+   translateX -- the same convention as the source app. The global
+   prefers-reduced-motion rule kills the transition. */
+.bottom-nav .pill-indicator {
   position: absolute;
-  inset: 0;
+  top: 6px;
+  bottom: 6px;
+  inset-inline-start: 6px;
+  width: calc((100% - 12px) / 3);
   border-radius: 999px;
-  background: var(--nav-active-bg);
-  opacity: 0;
-  transform: scale(0.92);
-  transition: opacity 0.22s var(--ease-out), transform 0.22s var(--ease-out);
+  background: color-mix(in srgb, var(--brass) 16%, transparent);
+  transition: transform 0.35s cubic-bezier(0.3, 1.2, 0.3, 1);
   pointer-events: none;
 }
-.bottom-nav .tab-btn.active::before {
-  opacity: 1;
-  transform: scale(1);
+.bottom-nav[data-active="shifts"] .pill-indicator {
+  transform: translateX(-100%);
+}
+.bottom-nav[data-active="insights"] .pill-indicator {
+  transform: translateX(-200%);
 }
 .bottom-nav .tab-btn > * {
   position: relative;
@@ -3163,8 +3168,8 @@ html[data-accent="teal"] {
   transform: scale(0.97);
 }
 .bottom-nav .tab-btn svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   flex: none;
   fill: none;
   stroke: currentColor;
