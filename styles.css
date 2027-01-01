@@ -3025,7 +3025,7 @@ html[data-accent="teal"] {
   --brass: #2b8a86;
   --brass-bright: #4db3ad; }
 
-/* Floating Liquid-Glass pill: fully rounded, side margins, lifted above
+/* Floating Liquid-Glass pill (iOS 26 style): fully rounded, side margins, lifted above
    the home indicator, content scrolls underneath and refracts through
    the blur. Anchored by CSS only -- no visualViewport input, so the
    jump fix from the full-width bar carries over unchanged. */

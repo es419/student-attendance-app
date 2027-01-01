@@ -42,8 +42,8 @@ const server=http.createServer((req,res)=>{
               selected:nav.querySelector('.active')?.dataset.tab};
           });
           assert.ok(g.appBottom<=g.fixedBottom+1,'app never extends beyond fixed viewport');
-          assert.ok(Math.abs(g.safeGap)<=1,'bar anchored to the app bottom edge, no floating gap');
-          assert.ok(g.h>=54&&g.h<=58&&Math.abs(g.w-Math.min(viewport.width,560))<=1,'full-width bar dimensions');
+          assert.ok(Math.abs(g.safeGap-12)<=1,'pill floats 12px above the app bottom edge (no safe-area in emulation)');
+          assert.ok(g.h>=60&&g.h<=64&&Math.abs(g.w-(Math.min(viewport.width,560)-32))<=1,'floating pill dimensions with 16px side margins');
           assert.ok(Math.abs(g.scrollBottom-g.appBottom)<=1,'scroll surface fills app behind the bar');
           assert.ok(g.hit,'both edges of the bar can be hit-tested');
           assert.equal(g.transform,'none');assert.equal(g.selected,tab);
