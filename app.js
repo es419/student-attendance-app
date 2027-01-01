@@ -648,7 +648,7 @@ async function disconnectTelegram(){
 }
 
 const HEADER_ICON_MAP = {
-  bronze: 'icon-192.png',
+  bronze: 'icon.svg',
   copper: 'icon-header-copper.png',
   teal: 'icon-header-teal.png'
 };
@@ -2322,7 +2322,7 @@ $('#telegramCopyBtn').addEventListener('click', async () => {
 });
 
 $('#telegramDisconnectBtn').addEventListener('click', async () => {
-  if(!confirm('לנתק את חשבון Telegram מנוכחות+?')) return;
+  if(!confirm('לנתק את חשבון Telegram מנוכחות?')) return;
   await disconnectTelegram();
 });
 

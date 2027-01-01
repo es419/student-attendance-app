@@ -1,4 +1,4 @@
-# נוכחות+
+# נוכחות
 
 אפליקציית PWA סטטית בעברית (RTL) למעקב נוכחות, שעות ושכר משוער, עם
 סנכרון לחשבון Supabase ובוט Telegram נלווה. אין framework ואין שלב
@@ -15,7 +15,7 @@ build: קבצי ה־frontend מוגשים כמו שהם.
 
 | חלק | קבצים |
 |---|---|
-| מעטפת PWA | `index.html` (טוען 13 סקריפטים בסדר קבוע), `manifest.json`, `sw.js`, `release.json`/`release.js`, `fonts/`, `icon-*.png` |
+| מעטפת PWA | `index.html` (טוען 13 סקריפטים בסדר קבוע), `manifest.json`, `sw.js`, `release.json`/`release.js`, `fonts/`, `icon.svg` (+ `icon-*.png` גיבוי) |
 | לוגיקה טהורה (UMD, בלי DOM/רשת) | `calc.js` (שעות ושכר), `planner.js` (תכנון), `records.js` (רשומות/סינון), `report.js` (PDF), `viewport.js` (גאומטריית מסך) |
 | אפליקציה | `state.js` (הצהרות ה־state המשותף), `app.js` (מרכזי: Supabase, רינדור, ייצוא), `enhancements.js`, `planner-ui.js`, `updates.js`, `polish.js` — חולקים גלובלים (ראו `docs/ARCHITECTURE.md`) |
 | עיצוב | `styles.css` + `polish.css` |

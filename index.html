@@ -4,17 +4,28 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-TK7ObkPyd61tkLTljbPpqv1ZkzG5iHSDvXbC8OnCHeE=' 'sha256-ynKc3SySwS5/FjiKq50MOovqeTxKQvr2GlQwGsx0hxU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://ojzemdselyxxscbbvssm.supabase.co wss://ojzemdselyxxscbbvssm.supabase.co; worker-src 'self'; manifest-src 'self'; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<title>נוכחות+</title>
-<link rel="preload" as="image" href="icon-192.png" fetchpriority="high">
+<title>נוכחות</title>
+<link rel="preload" as="image" href="icon.svg" fetchpriority="high">
 <link rel="preload" as="font" type="font/woff2" href="fonts/heebo-hebrew.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/heebo-latin.woff2" crossorigin>
+<!-- iOS ignores SVG apple-touch-icons, so the PNG stays until a real
+     PNG of the new icon is generated; everywhere else the SVG wins. -->
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<meta name="description" content="נוכחות — מעקב שעות עבודה ושכר משוער">
+<meta property="og:type" content="website">
+<meta property="og:title" content="נוכחות">
+<meta property="og:description" content="מעקב שעות עבודה ושכר משוער">
+<meta property="og:image" content="icon.svg">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="נוכחות">
+<meta name="twitter:image" content="icon.svg">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Let iOS manage its native status bar. The deprecated translucent mode is install-time metadata and can letterbox the web viewport. -->
-<meta name="apple-mobile-web-app-title" content="נוכחות+">
+<meta name="apple-mobile-web-app-title" content="נוכחות">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="format-detection" content="telephone=no">
 <meta name="theme-color" id="themeColorMeta" content="#121110">
@@ -56,16 +67,16 @@ if ('serviceWorker' in navigator) {
 <div id="viewportProbe" aria-hidden="true"></div>
 <div class="initial-splash" id="initialSplash" aria-live="polite">
   <div class="splash-inner">
-    <img class="splash-logo" src="icon-192.png" alt="">
-    <p class="splash-title">נוכחות+</p>
+    <img class="splash-logo" src="icon.svg" alt="">
+    <p class="splash-title">נוכחות</p>
     <p class="splash-sub">טוען נתונים…</p>
     <span class="splash-dot" aria-hidden="true"></span>
   </div>
 </div>
 <div class="auth-screen" id="authScreen" style="display:none;">
   <div class="auth-card">
-    <img class="brand-mark auth-mark" src="icon-192.png" alt="">
-    <h1>נוכחות+</h1>
+    <img class="brand-mark auth-mark" src="icon.svg" alt="">
+    <h1>נוכחות</h1>
     <p class="auth-sub" id="authSub">התחברות לחשבון האישי שלך</p>
     <form id="authForm">
       <label id="authEmailLabel"><span>אימייל</span> <input type="email" id="authEmail" required autocomplete="email" autocapitalize="off" spellcheck="false"></label>
@@ -86,10 +97,10 @@ if ('serviceWorker' in navigator) {
       <button type="button" id="syncStatus" class="sync-status" aria-live="polite">מחובר לחשבון</button>
       <div class="brand">
         <div>
-          <h1>נוכחות+</h1>
+          <h1>נוכחות</h1>
           <p class="brand-sub">מעקב שעות ושכר משוער</p>
         </div>
-        <img class="brand-mark" src="icon-192.png" alt="">
+        <img class="brand-mark" src="icon.svg" alt="">
       </div>
       <button class="icon-btn" id="settingsToggle" aria-label="הגדרות" title="הגדרות"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5A3.5 3.5 0 1 0 12 8a3.5 3.5 0 0 0 0 7.5ZM19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.09A1.7 1.7 0 0 0 9 19.35a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.63 15 1.7 1.7 0 0 0 3.07 14H3v-4h.09A1.7 1.7 0 0 0 4.65 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.63 1.7 1.7 0 0 0 10.07 3H10V3h4v.09A1.7 1.7 0 0 0 15 4.65a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.37 9 1.7 1.7 0 0 0 20.93 10H21v4h-.09A1.7 1.7 0 0 0 19.4 15Z"/></svg></button>
     </header>
@@ -204,7 +215,7 @@ if ('serviceWorker' in navigator) {
     </details>
 
     <details class="set-group"><summary>אודות ועדכונים</summary>
-      <div class="about-app"><img src="icon-192.png" alt="" width="64" height="64"><h3>נוכחות+</h3><p data-app-version></p></div>
+      <div class="about-app"><img src="icon.svg" alt="" width="64" height="64"><h3>נוכחות</h3><p data-app-version></p></div>
       <button type="button" id="whatsNewBtn">מה חדש בגרסה</button><button type="button" id="checkUpdatesBtn">בדיקת עדכונים</button><button type="button" id="layoutDiagnosticBtn">אבחון תצוגה</button><button type="button" id="perfDiagnosticBtn">מדידת ביצועים</button><p id="layoutInstallHint" class="settings-note" hidden>ייתכן שהאייקון במסך הבית עדיין משתמש בהגדרת התצוגה הישנה של iOS. ודא שהנתונים נשמרו בענן, פתח את הגרסה החדשה ב־Safari והוסף מחדש למסך הבית. אין צורך לאפס נתונים.</p><pre id="layoutDiagnosticOutput" hidden></pre><pre id="perfDiagnosticOutput" hidden></pre><p id="updateStatus" class="settings-note" role="status"></p>
     </details>
     </div>
