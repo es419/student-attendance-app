@@ -9,11 +9,17 @@
   --polish-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
-/* Numbers never jitter while they roll. */
+/* Numbers never jitter while they roll: every time, amount, hour count
+   and calendar figure uses tabular figures. */
 .mono,
 .stat-value,
 .entry-pay,
-.net-hero-value {
+.entry-time,
+.net-hero-value,
+.shift-timer,
+.cap-label,
+.cal-day-num,
+.cal-hours {
   font-variant-numeric: tabular-nums;
 }
 

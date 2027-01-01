@@ -214,8 +214,8 @@ button {
   animation: splashEnter 0.28s cubic-bezier(0.2, 0.78, 0.22, 1) both;
 }
 .splash-title {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: var(--text-title-lg);
+  font-weight: var(--weight-bold);
   letter-spacing: 0.2px;
   margin: 0;
 }
@@ -256,9 +256,9 @@ button {
   margin: 0 auto 14px;
 }
 .auth-card h1 {
-  font-size: 18px;
-  margin: 0 0 4px;
-  font-weight: 700;
+  font-size: var(--text-title-lg);
+  margin: 0 0 var(--space-1);
+  font-weight: var(--weight-bold);
 }
 .auth-sub {
   margin: 0 0 20px;
@@ -340,14 +340,14 @@ button {
   display: block;
 }
 .brand h1 {
-  font-size: 16px;
+  font-size: var(--text-title);
   margin: 0;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   letter-spacing: 0.2px;
 }
 .brand-sub {
   margin: 1px 0 0;
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   color: var(--ink-faint);
 }
 .icon-btn {
@@ -376,8 +376,8 @@ button {
 }
 
 main {
-  --gutter: 16px;
-  padding: 8px var(--gutter) 0;
+  --gutter: var(--space-4);
+  padding: var(--space-2) var(--gutter) 0;
 }
 @media (max-width: 600px) {
   input,
@@ -391,7 +391,7 @@ main {
 /* ---------- shift widget ---------- */
 .shift-widget {
   padding: 20px;
-  margin-bottom: 16px;
+  margin-bottom: var(--space-4);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -405,8 +405,8 @@ main {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--teal) 15%, transparent);
 }
 .shift-status {
-  font-size: 15.5px;
-  font-weight: 700;
+  font-size: var(--text-body-lg);
+  font-weight: var(--weight-bold);
 }
 .shift-status .mono {
   color: var(--ink-faint);
@@ -421,8 +421,8 @@ main {
   flex: 1;
   padding: 16px;
   border: none;
-  font-weight: 700;
-  font-size: 15px;
+  font-weight: var(--weight-bold);
+  font-size: var(--text-body-lg);
   cursor: pointer;
   font-family: var(--font);
   background: linear-gradient(155deg, var(--brass-bright), var(--brass));
@@ -439,7 +439,7 @@ main {
 .lp-hint {
   margin: 0;
   text-align: center;
-  font-size: 11px;
+  font-size: var(--text-caption);
   color: var(--ink-faint);
 }
 .shift-btn.lp {
@@ -521,7 +521,7 @@ main {
 .cap-label {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: var(--text-caption);
   color: var(--ink-faint);
   margin-bottom: 6px;
 }
@@ -534,14 +534,14 @@ main {
 }
 .stat-label {
   display: block;
-  font-size: 10px;
+  font-size: var(--text-caption);
   color: var(--ink-faint);
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
 .stat-value {
   display: block;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--text-body-lg);
+  font-weight: var(--weight-semibold);
 }
 .ledger-stat.regular .stat-value {
   color: var(--teal);
@@ -608,9 +608,9 @@ main {
 
 /* ---------- forms ---------- */
 h2 {
-  font-size: 14px;
-  font-weight: 700;
-  margin: 0 0 10px;
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+  margin: 0 0 var(--space-2);
   color: var(--ink);
 }
 .entries-list {
@@ -785,11 +785,11 @@ h2 {
   flex: 1;
 }
 .entry-date {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
 }
 .entry-time {
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   color: var(--ink-faint);
 }
 .break-flag {
@@ -797,8 +797,8 @@ h2 {
   font-weight: 600;
 }
 .entry-pay {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
   color: var(--accent-text);
   white-space: nowrap;
 }
@@ -841,7 +841,7 @@ h2 {
 .empty-state {
   text-align: center;
   color: var(--ink-faint);
-  font-size: 12.5px;
+  font-size: var(--text-small);
   border: 1px dashed var(--border);
   border-radius: 12px;
 }
@@ -849,9 +849,9 @@ h2 {
 .list-header {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 10px;
+  margin-bottom: var(--space-2);
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .list-header h2 {
   margin: 0;
@@ -977,7 +977,7 @@ h2 {
 }
 .settings-drawer h2 {
   margin: 0;
-  font-size: 19px;
+  font-size: var(--text-title-lg);
 }
 .settings-close {
   width: 34px;
@@ -2468,8 +2468,8 @@ html[data-theme="light"] .insight-card {
   }
 }
 .shift-timer {
-  font-size: 40px;
-  font-weight: 700;
+  font-size: var(--text-timer);
+  font-weight: var(--weight-bold);
   letter-spacing: 1px;
   text-align: center;
   line-height: 1.1;
@@ -2493,18 +2493,19 @@ html[data-theme="light"] .insight-card {
 
 /* net hero */
 .net-hero {
-  padding: 4px 0 16px;
+  padding: var(--space-1) 0 var(--space-4);
 }
 .net-hero-label {
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   color: var(--ink-faint);
 }
 .net-hero-value {
-  font-size: 34px;
-  font-weight: 800;
+  font-size: var(--text-display);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-tight);
 }
 .net-hero-sub {
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   color: var(--ink-dim);
 }
 
@@ -2910,6 +2911,32 @@ main.month-loading #entriesContainer {
   --rust: #c1573b;
   --font: "Heebo", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   --radius: 14px;
+  /* Type scale (design stage 2). Fixed steps; new text picks a step, it
+     does not invent a size. Steps 3-5 of the design plan migrate the
+     remaining legacy sizes screen by screen (cards, shift list, settings).
+     Documented exceptions that stay off-scale: bottom-nav tab labels and
+     chips (10.5px, pill/dense geometry), form inputs (16px !important,
+     iOS zoom prevention) and glyph chevrons sized as icons. */
+  --text-caption: 11px;
+  --text-small: 12.5px;
+  --text-body: 14px;
+  --text-body-lg: 15px;
+  --text-title: 17px;
+  --text-title-lg: 19px;
+  --text-display: 34px;
+  --text-timer: 40px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-heavy: 800;
+  --leading-tight: 1.15;
+  --leading-body: 1.45;
+  /* Spacing scale: 4pt grid. --space-N is N x 4px. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-4: 16px;
+  --space-6: 24px;
   /* Floating glass pill (iOS 26 / WhatsApp / Telegram style): the pill
      floats above the content with side and bottom margins; content
      scrolls under it and shows through the glass. Its position is pure
