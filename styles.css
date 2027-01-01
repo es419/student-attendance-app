@@ -111,7 +111,10 @@
 /* ---- base theme (dark / light) ---- */
 /* ---- accent color (independent of dark/light) ---- */
 html[data-accent="bronze"] {
-  --brass: #b8935a;
+  /* Warm bronze accent: #a67c44 (light) / #d4ac72 (dark, as --brass-bright
+     and dark --accent-text). --brass is the fill/border shade in both
+     themes; text uses --accent-text, darkened in light mode for AA. */
+  --brass: #a67c44;
   --brass-bright: #d4ac72;
   --accent-text: #d4ac72;
 }
@@ -122,11 +125,13 @@ html[data-accent="teal"] {
   --accent-text: #4db3ad;
 }
 /* in light mode, direct-on-background accent TEXT needs to be darker for contrast — button gradients (--brass-bright) stay the same since button text is dark regardless */
+/* Light accent-text shades are AA derivatives (>= 4.5:1 on --bg, --surface
+   and --surface-2); the base accent #a67c44 itself is only 3.2-3.8:1. */
 html[data-theme="light"][data-accent="bronze"] {
-  --accent-text: #8a6a3a;
+  --accent-text: #7d5f30;
 }
 html[data-theme="light"][data-accent="copper"] {
-  --accent-text: #a15f3f;
+  --accent-text: #95552f;
 }
 html[data-theme="light"][data-accent="teal"] {
   --accent-text: #146b67;
@@ -705,7 +710,7 @@ h2 {
 }
 .entry-editor-overlay {
   display: grid;
-  background: rgba(3, 8, 16, 0.66);
+  background: rgba(18, 17, 16, 0.66);
 }
 .entry-editor-overlay[hidden] {
   display: none !important;
@@ -1595,10 +1600,10 @@ main {
 }
 .chip.sick,
 .cal-cell.sick-day .cal-day-num {
-  color: #a76a9f;
+  color: var(--sick);
 }
 .chip.sick {
-  background: rgba(167, 106, 159, 0.16);
+  background: color-mix(in srgb, var(--sick) 16%, transparent);
 }
 .cal-sick-mark {
   position: absolute;
@@ -1606,7 +1611,7 @@ main {
   left: 4px;
   font-size: 8px;
   font-weight: 700;
-  color: #a76a9f;
+  color: var(--sick);
 }
 .payslip-head p {
   margin: 3px 0 0;
@@ -1919,7 +1924,7 @@ main.today-active .sick-note {
   border-radius: 14px;
   padding: 6px 14px;
   background: var(--brass);
-  color: #1a1108;
+  color: #17130a;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -1927,8 +1932,8 @@ main.today-active .sick-note {
 
 /* ---------- forgotten shift ---------- */
 .shift-widget.stale {
-  border-color: rgba(200, 84, 57, 0.55);
-  box-shadow: inset 0 0 0 1px rgba(200, 84, 57, 0.18);
+  border-color: color-mix(in srgb, var(--error) 55%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--error) 18%, transparent);
   display: flex;
   flex-direction: column;
 }
@@ -1948,9 +1953,9 @@ main.today-active .sick-note {
   margin: 0;
   padding: 9px 10px;
   border-radius: 9px;
-  color: #e8b4a6;
-  background: rgba(200, 84, 57, 0.12);
-  border: 1px solid rgba(200, 84, 57, 0.35);
+  color: var(--rust-text);
+  background: color-mix(in srgb, var(--error) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--error) 35%, transparent);
   font-size: 11.5px;
   line-height: 1.45;
 }
@@ -2342,7 +2347,7 @@ main.shifts-active .entries-list #entriesContainer {
 }
 .plan-actions button[type="submit"] {
   background: var(--brass-bright);
-  color: #18202b;
+  color: #1c1b18;
   font-weight: 700;
 }
 .shift-save-status:empty {
@@ -2435,8 +2440,8 @@ html[data-theme="light"] .auth-card,
 html[data-theme="light"] .payslip-card,
 html[data-theme="light"] .insight-card {
   box-shadow:
-    0 1px 2px rgba(16, 24, 40, 0.05),
-    0 6px 18px rgba(16, 24, 40, 0.06);
+    0 1px 2px rgba(28, 27, 24, 0.05),
+    0 6px 18px rgba(28, 27, 24, 0.06);
 }
 
 /* live shift */
@@ -2781,7 +2786,7 @@ code {
   justify-content: flex-end;
   padding-inline-end: 20px;
   gap: 6px;
-  background: var(--rust);
+  background: var(--error);
   color: #fff;
   font-weight: 700;
   font-size: 13px;
@@ -2906,8 +2911,17 @@ main.month-loading #entriesContainer {
 }
 :root {
   --ease-out: cubic-bezier(0.2, 0.82, 0.2, 1);
+  /* Semantic bases (approved warm palette). These are fill/border/tint
+     shades; as small text they miss AA in one theme or the other
+     (e.g. --warning is 3.1-3.6:1 in light, --error 2.8-3.5:1 in dark),
+     so text uses the per-theme derivatives in the palettes below:
+     --teal = success text, --amber = warning text, --rust/--rust-text =
+     error text. Every text shade is >= 4.5:1 on --bg/--surface/--surface-2. */
+  --success: #2e7d5b;
+  --warning: #b7791f;
+  --error: #c0392b;
   --amber: #d9a441;
-  --rust: #c1573b;
+  --rust: #c0392b;
   --font: "Heebo", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   --radius: 14px;
   /* Floating glass pill (iOS 26 / WhatsApp / Telegram style): the pill
@@ -2986,37 +3000,46 @@ summary:focus-visible {
 /* The bar is anchored to the bottom edge of the app frame, full width,
    over the full-height scroll surface. No footer row or viewport-size
    guess is needed, and its position never depends on visualViewport. */
+/* Warm palette. --ink-dim is the approved secondary text; --ink-faint is
+   its faintest AA derivative (4.6:1 on --surface-2), so the two sit close
+   by design. Semantic text shades derive from --success/--warning/--error. */
 html[data-theme="light"] {
-  --bg: #f3f5f8;
-  --surface: #fff;
-  --surface-2: #edf1f5;
-  --border: #dce3eb;
-  --ink: #172636;
-  --ink-dim: #526679;
-  --ink-faint: #687c8e;
-  --rust-text: #b0452b;
-  --teal: #0e7d78;
+  --bg: #f6f4f0;
+  --surface: #ffffff;
+  --surface-2: #efece6;
+  --border: #ddd7cb;
+  --ink: #1c1b18;
+  --ink-dim: #6b675e;
+  --ink-faint: #6f6a60;
+  --rust: #c0392b;
+  --rust-text: #a93226;
+  --amber: #8f5d10;
+  --teal: #256b4d;
+  --sick: #8e4f86;
   --nav-glass: rgba(255, 255, 255, 0.62);
   --nav-glass-strong: rgba(255, 255, 255, 0.92);
   --nav-border: rgba(255, 255, 255, 0.65);
   --nav-highlight: rgba(255, 255, 255, 0.55);
-  --nav-active-bg: rgba(23, 38, 54, 0.08);
+  --nav-active-bg: rgba(28, 27, 24, 0.08);
 }
 html[data-theme="dark"] {
-  --bg: #0b121b;
-  --surface: #131e2b;
-  --surface-2: #1b2939;
-  --border: #263749;
-  --ink: #eff4fa;
-  --ink-dim: #b6c3d1;
-  --ink-faint: #91a2b3;
+  --bg: #121110;
+  --surface: #1d1c1a;
+  --surface-2: #282724;
+  --border: #35322e;
+  --ink: #f2efe9;
+  --ink-dim: #a8a29a;
+  --ink-faint: #989184;
+  --rust: #e5735f;
   --rust-text: #e08a72;
-  --teal: #168f8b;
-  --nav-glass: rgba(28, 40, 54, 0.58);
-  --nav-glass-strong: rgba(25, 37, 51, 0.94);
-  --nav-border: rgba(255, 255, 255, 0.14);
-  --nav-highlight: rgba(255, 255, 255, 0.12);
-  --nav-active-bg: rgba(255, 255, 255, 0.13);
+  --amber: #c98f2e;
+  --teal: #4caf85;
+  --sick: #c48bbd;
+  --nav-glass: rgba(29, 28, 26, 0.58);
+  --nav-glass-strong: rgba(29, 28, 26, 0.94);
+  --nav-border: rgba(242, 239, 233, 0.14);
+  --nav-highlight: rgba(242, 239, 233, 0.12);
+  --nav-active-bg: rgba(242, 239, 233, 0.13);
 }
 html[data-accent="copper"] {
   --brass: #c17f5a;
@@ -3046,9 +3069,9 @@ html[data-accent="teal"] {
   box-shadow:
     inset 0 1px 0 var(--nav-highlight),
     inset 0 -1px 0 rgba(0, 0, 0, 0.04),
-    0 1px 2px rgba(10, 18, 28, 0.08),
-    0 8px 24px rgba(10, 18, 28, 0.14),
-    0 20px 48px rgba(10, 18, 28, 0.12);
+    0 1px 2px rgba(28, 27, 24, 0.08),
+    0 8px 24px rgba(28, 27, 24, 0.14),
+    0 20px 48px rgba(28, 27, 24, 0.12);
   z-index: 30;
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -3555,7 +3578,7 @@ html[data-accent="teal"] {
   border: 0;
   border-radius: 12px;
   background: var(--brass);
-  color: #101820;
+  color: #17130a;
   padding: 9px 14px;
   font-weight: 700;
   font-size: 13px;
