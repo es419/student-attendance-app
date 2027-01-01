@@ -22,8 +22,8 @@ await page.screenshot({path:path.join(outputDir,'v2-shifts.png')});
 await page.locator('#settingsToggle').click();await page.locator('#settingsDrawer .set-group summary').filter({hasText:'מראה ותצוגה'}).click();await page.locator('#setHoursFormat').selectOption('clock');await page.locator('#saveSettings').click();await page.locator('#drawerOverlay').waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>settings.hoursFormat),'clock');await page.locator('[data-tab="today"]').click();assert.match(await page.locator('.net-hero-sub').innerText(),/\d+:\d\d/);
 await page.locator('#settingsToggle').click();await page.locator('#settingsDrawer.open').waitFor();await page.screenshot({path:path.join(outputDir,'v2-settings.png')});await page.locator('#settingsClose').click();await page.locator('#drawerOverlay').waitFor({state:'hidden'});
 await page.locator('[data-tab="shifts"]').click();await page.locator('.export-menu summary').click();await page.locator('#exportPdfBtn').click();await page.locator('#reportReady').waitFor({state:'visible'});const download=page.waitForEvent('download');await page.locator('#downloadPdfBtn').click();await (await download).saveAs(path.join(outputDir,'attendance-v2-report.pdf'));assert.ok(fs.readFileSync(path.join(outputDir,'attendance-v2-report.pdf')).subarray(0,8).toString().startsWith('%PDF'));await page.locator('#closeReportReady').click();
-for(const width of [320,390,620]){await page.setViewportSize({width,height:844});for(const theme of ['dark','light']){await page.evaluate(t=>{settings.themeMode=t;applyTheme()},theme);for(const tab of ['today','shifts','insights']){await page.locator('[data-tab="'+tab+'"]').click();await page.waitForTimeout(30);const widths=await page.evaluate(()=>({width:innerWidth,doc:document.documentElement.scrollWidth,main:document.querySelector('main').scrollWidth,client:document.querySelector('main').clientWidth}));console.log('LAYOUT',width,theme,tab,widths);assert.ok(widths.doc<=width+1);assert.ok(widths.main<=widths.client+1);const nav=await page.evaluate(()=>{const el=document.querySelector('.bottom-nav'),r=el.getBoundingClientRect(),style=getComputedStyle(el),p=getComputedStyle(el,'::before'),button=el.querySelector('.tab-btn.active').getBoundingClientRect(),tx=new DOMMatrixReadOnly(p.transform).m41;return {left:r.left,right:r.right,bottom:r.bottom,top:r.top,height:r.height,glass:style.backdropFilter,position:style.position,hit:[r.top+2,r.bottom-2].every(y=>el.contains(document.elementFromPoint(r.left+r.width/2,y))),scrollBottom:document.querySelector('#appScroll').getBoundingClientRect().bottom,selectionLeft:r.right-parseFloat(style.borderRightWidth)-parseFloat(p.right)-parseFloat(p.width)+tx,buttonLeft:button.left,selected:el.querySelector('.tab-btn.active').getAttribute('aria-current')}});assert.ok(nav.left>=12&&nav.right<=width-12);assert.ok(Math.abs(844-nav.bottom-8)<=1,'compact navigation sits 8px from viewport bottom without a safe inset');assert.ok(nav.height>=58&&nav.height<=62);assert.ok(nav.right-nav.left<=340.5);assert.equal(nav.position,'absolute');assert.ok(nav.hit,'entire navigation is drawable and hit-testable');assert.ok(Math.abs(nav.scrollBottom-844)<=1&&nav.scrollBottom>nav.bottom,'scroll viewport continues beneath pill');assert.ok(Math.abs(nav.selectionLeft-nav.buttonLeft)<2);assert.equal(nav.selected,'page');if(tab==='shifts'){const clear=await page.evaluate(()=>{const list=document.querySelector('#entriesContainer');const scroller=list;scroller.scrollTop=scroller.scrollHeight;const last=list.querySelector('.swipe-wrap:last-child');return !last||last.getBoundingClientRect().bottom<=document.querySelector('.bottom-nav').getBoundingClientRect().top-10});assert.ok(clear,'last shift must scroll clear of the floating navigation')}}}}
-await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'no-preference'});await page.locator('[data-tab="today"]').click();await page.waitForTimeout(450);const before=await page.locator('.bottom-nav').evaluate(el=>getComputedStyle(el,'::before').transform);await page.locator('[data-tab="shifts"]').click();await page.waitForTimeout(80);const during=await page.locator('.bottom-nav').evaluate(el=>getComputedStyle(el,'::before').transform);await page.waitForTimeout(450);const after=await page.locator('.bottom-nav').evaluate(el=>getComputedStyle(el,'::before').transform);assert.notEqual(before,during);assert.notEqual(during,after);await page.screenshot({path:path.join(outputDir,'pill-navigation-light.png')});await page.evaluate(()=>{settings.themeMode='dark';applyTheme()});await page.screenshot({path:path.join(outputDir,'pill-navigation-dark.png')});await page.emulateMedia({reducedMotion:'reduce'});
+for(const width of [320,390,620]){await page.setViewportSize({width,height:844});for(const theme of ['dark','light']){await page.evaluate(t=>{settings.themeMode=t;applyTheme()},theme);for(const tab of ['today','shifts','insights']){await page.locator('[data-tab="'+tab+'"]').click();await page.waitForTimeout(30);const widths=await page.evaluate(()=>({width:innerWidth,doc:document.documentElement.scrollWidth,main:document.querySelector('main').scrollWidth,client:document.querySelector('main').clientWidth}));console.log('LAYOUT',width,theme,tab,widths);assert.ok(widths.doc<=width+1);assert.ok(widths.main<=widths.client+1);const nav=await page.evaluate(()=>{const el=document.querySelector('.bottom-nav'),r=el.getBoundingClientRect(),style=getComputedStyle(el),app=document.getElementById('appRoot').getBoundingClientRect(),button=el.querySelector('.tab-btn.active').getBoundingClientRect();return {left:r.left,right:r.right,bottom:r.bottom,top:r.top,height:r.height,glass:style.backdropFilter,position:style.position,radius:style.borderTopLeftRadius,buttonHeight:button.height,appLeft:app.left,appRight:app.right,appBottom:app.bottom,hit:[r.top+2,r.bottom-2].every(y=>el.contains(document.elementFromPoint(r.left+r.width/2,y))),scrollBottom:document.querySelector('#appScroll').getBoundingClientRect().bottom,selected:el.querySelector('.tab-btn.active').getAttribute('aria-current')}});assert.ok(Math.abs(nav.left-nav.appLeft)<=1&&Math.abs(nav.right-nav.appRight)<=1,'bar spans the full app width, no side margins');assert.ok(Math.abs(nav.bottom-844)<=1&&Math.abs(nav.bottom-nav.appBottom)<=1,'bar is anchored to the bottom edge');assert.ok(nav.height>=54&&nav.height<=58);assert.equal(nav.radius,'0px');assert.ok(nav.buttonHeight>=44);assert.equal(nav.position,'absolute');assert.ok(nav.hit,'entire navigation is drawable and hit-testable');assert.ok(Math.abs(nav.scrollBottom-844)<=1,'scroll viewport continues beneath the bar');assert.equal(nav.selected,'page');if(tab==='shifts'){const clear=await page.evaluate(()=>{const list=document.querySelector('#entriesContainer');const scroller=list;scroller.scrollTop=scroller.scrollHeight;const last=list.querySelector('.swipe-wrap:last-child');return !last||last.getBoundingClientRect().bottom<=document.querySelector('.bottom-nav').getBoundingClientRect().top-10});assert.ok(clear,'last shift must scroll clear of the bottom bar')}}}}
+await page.setViewportSize({width:390,height:844});await page.locator('[data-tab="today"]').click();const navRect=()=>page.locator('.bottom-nav').evaluate(el=>{const r=el.getBoundingClientRect();return [r.left,r.top,r.width,r.height]});const rectBefore=await navRect();await page.locator('[data-tab="shifts"]').click();assert.deepEqual(await navRect(),rectBefore,'switching tabs never moves the bar');const activeStyle=await page.evaluate(()=>{const el=document.querySelector('.bottom-nav');return {active:getComputedStyle(el.querySelector('.tab-btn.active')).color,inactive:getComputedStyle(el.querySelector('.tab-btn:not(.active)')).color}});assert.notEqual(activeStyle.active,activeStyle.inactive,'active tab is marked by colour');await page.screenshot({path:path.join(outputDir,'bottom-bar-light.png')});await page.evaluate(()=>{settings.themeMode='dark';applyTheme()});await page.screenshot({path:path.join(outputDir,'bottom-bar-dark.png')});
 // Simulate the iPhone home-indicator inset without relying on a particular
 // desktop browser's implementation of env(safe-area-inset-bottom).
 await page.setViewportSize({width:320,height:568});
@@ -34,7 +34,7 @@ await page.evaluate(()=>{
   for(let i=1;i<=19;i++)monthData.days['2026-11-'+String(i).padStart(2,'0')]={type:'work',in:'08:00',out:'16:00',brk:0};
   render();
 });
-await page.waitForFunction(()=>document.documentElement.style.getPropertyValue('--nav-bottom')==='34px');
+await page.waitForFunction(()=>document.documentElement.style.getPropertyValue('--nav-safe-bottom')==='34px');
 for(const tab of ['today','shifts','insights']){
   await page.locator('[data-tab="'+tab+'"]').click();
   if(tab==='insights')await page.locator('.insight-card').waitFor();
@@ -46,12 +46,12 @@ for(const tab of ['today','shifts','insights']){
     const content=[...area.children].filter(e=>e.getBoundingClientRect().height).pop()||area;
     return {bottom:innerHeight-r.bottom,clearance:parseFloat(getComputedStyle(scroller).paddingBottom),navTop:r.top,lastBottom:content.getBoundingClientRect().bottom,tab:nav.dataset.active};
   });
-  assert.equal(geometry.bottom,34,'safe area is used once, without a second bottom offset');
-  assert.equal(geometry.clearance,106,'one scrollable clearance includes the pill, safe area and 12px spacing');
-  assert.ok(geometry.lastBottom<=geometry.navTop-10,'last content scrolls above the pill');
+  assert.equal(geometry.bottom,0,'bar stays anchored to the bottom edge; the safe area is padding inside it');
+  assert.equal(geometry.clearance,102,'one scrollable clearance includes the bar, safe area and 12px spacing');
+  assert.ok(geometry.lastBottom<=geometry.navTop-10,'last content scrolls above the bar');
   assert.equal(geometry.tab,tab);
 }
-// Only the list moves; the header, month controls and pill stay put.
+// Only the list moves; the header, month controls and bar stay put.
 await page.setViewportSize({width:320,height:700});
 await page.locator('[data-tab="shifts"]').click();
 const scrollGeometry=await page.evaluate(()=>{
@@ -69,15 +69,15 @@ assert.equal(scrollGeometry.offset,150);
 assert.equal(scrollGeometry.headerDelta,0,'header stays put');
 assert.equal(scrollGeometry.monthDelta,0,'month controls stay put');
 assert.ok(Math.abs(scrollGeometry.rowDelta-150)<=1,'only the shifts list scrolls');
-assert.equal(scrollGeometry.navDelta,0,'pill stays floating while content moves');
+assert.equal(scrollGeometry.navDelta,0,'bar stays anchored while content moves');
 assert.deepEqual(scrollGeometry.page,[0,0,0,0],'the page itself never scrolls');
-assert.equal(scrollGeometry.scrollBottom,scrollGeometry.appBottom,'no fixed footer strip');
+assert.equal(scrollGeometry.scrollBottom,scrollGeometry.appBottom,'scroll surface fills the frame behind the bar');
 assert.deepEqual(scrollGeometry.nested,['hidden','visible','visible']);
 // On short screens (<=640px tall) the controls would crowd the list out, so the whole panel scrolls instead.
 await page.setViewportSize({width:320,height:568});
 const shortScreen=await page.evaluate(()=>{const panel=document.querySelector('[data-panel="shifts"]'),list=document.getElementById('entriesContainer');panel.scrollTop=panel.scrollHeight;const last=[...list.querySelectorAll('.swipe-wrap')].pop();
   return {panel:getComputedStyle(panel).overflowY,list:getComputedStyle(list).overflowY,scrolls:panel.scrollHeight>panel.clientHeight,clear:last.getBoundingClientRect().bottom<=document.querySelector('.bottom-nav').getBoundingClientRect().top-8};});
-assert.deepEqual([shortScreen.panel,shortScreen.list,shortScreen.scrolls,shortScreen.clear],['auto','visible',true,true],'short screens scroll the whole panel and keep the last shift clear of the pill');
+assert.deepEqual([shortScreen.panel,shortScreen.list,shortScreen.scrolls,shortScreen.clear],['auto','visible',true,true],'short screens scroll the whole panel and keep the last shift clear of the bar');
 await page.locator('[data-tab="today"]').click();await page.locator('[data-tab="shifts"]').click();
 await page.setViewportSize({width:320,height:700});await page.evaluate(()=>{document.getElementById('entriesContainer').scrollTop=150});await page.setViewportSize({width:320,height:700});
 await page.locator('[data-tab="today"]').click();
@@ -88,22 +88,22 @@ await page.evaluate(()=>{
   const root=document.documentElement;root.classList.add('keyboard-open');
   root.style.setProperty('--viewport-bottom','218px');root.style.setProperty('--viewport-top','0px');
 });
-assert.ok(await page.locator('.bottom-nav').isHidden(),'keyboard hides the pill');
+assert.ok(await page.locator('.bottom-nav').isHidden(),'keyboard hides the bar');
 assert.equal(await page.locator('#appRoot').evaluate(el=>Math.round(el.getBoundingClientRect().height)),350);
 await page.evaluate(()=>{
   const root=document.documentElement;root.classList.remove('keyboard-open');
   document.getElementById('viewportProbe').style.removeProperty('padding-bottom');
   root.style.setProperty('--viewport-bottom','0px');window.dispatchEvent(new Event('resize'));
 });
-assert.ok(await page.locator('.bottom-nav').isVisible(),'pill returns with keyboard dismissal');
-await page.waitForFunction(()=>document.documentElement.style.getPropertyValue('--nav-bottom')==='8px');
+assert.ok(await page.locator('.bottom-nav').isVisible(),'bar returns with keyboard dismissal');
+await page.waitForFunction(()=>document.documentElement.style.getPropertyValue('--nav-safe-bottom')==='0px');
 // The browser may expose a shorter drawable viewport than its reported screen.
 await page.evaluate(()=>document.documentElement.style.setProperty('--viewport-bottom','60px'));
 const crop=await page.evaluate(()=>{
   const app=document.getElementById('appRoot').getBoundingClientRect(),nav=document.querySelector('.bottom-nav'),r=nav.getBoundingClientRect();
   return {bottom:app.bottom,navBottom:r.bottom,hit:nav.contains(document.elementFromPoint(r.left+r.width/2,r.bottom-2))};
 });
-assert.equal(crop.bottom,508);assert.ok(crop.navBottom<=crop.bottom-8&&crop.hit);
+assert.equal(crop.bottom,508);assert.ok(Math.abs(crop.navBottom-crop.bottom)<=1&&crop.hit,'bar anchored to the frame bottom');
 await page.evaluate(()=>{document.documentElement.style.setProperty('--viewport-bottom','0px');window.dispatchEvent(new Event('resize'));});
 // Layout regressions: status messages must not move the brand; settings content
 // scrolls independently of its header/footer, including on short mobile screens.
