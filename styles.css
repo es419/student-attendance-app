@@ -4158,3 +4158,4 @@ html[data-progress="segmented"] .punch-strip{background:repeating-linear-gradien
 html[data-progress="dots"] .punch-strip{background:radial-gradient(circle at 6px 50%,color-mix(in srgb,var(--teal) 35%,transparent) 5px,transparent 6px);background-size:16px 12px;background-repeat:repeat-x}
 html[data-progress="gradient"] .punch-strip{background:linear-gradient(90deg,color-mix(in srgb,var(--teal) 25%,transparent),color-mix(in srgb,#6e8ca6 35%,transparent))}
 html[data-progress="straight"] .punch-strip{background:var(--surface-2)}
+@media (max-height:640px){main.today-active .tab-panel[data-panel="today"]{padding-bottom:calc(var(--nav-clearance) + var(--banner-room) + 84px)}}
