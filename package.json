@@ -1,6 +1,6 @@
 {
   "name": "student-attendance-app",
-  "version": "2.2.13",
+  "version": "2.2.14",
   "private": true,
   "description": "נוכחות — PWA for tracking work hours and estimated pay",
   "scripts": {

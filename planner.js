@@ -47,9 +47,12 @@
     let actual=0, planned=0, activeEstimate=0, missed=0, unresolved=false;
     for(let day=1;day<=daysInMonth;day++){
       const date = new Date(year,month,day,12), d=key(date), expected=scheduled(p,date);
-      if(Object.hasOwn(perDay,d)){
-        actual += Math.max(0, Number(perDay[d].total)||0);
-        rows.push({date:d,hours:perDay[d].total,status:'actual',source:'actual'});
+      // A recorded day with no credited hours (total 0 / corrupt) must not
+      // block planning for that date: fall through to active/planned below.
+      const recordedTotal = Object.hasOwn(perDay,d) ? Number(perDay[d]?.total) : NaN;
+      if(Number.isFinite(recordedTotal) && recordedTotal > 0){
+        actual += recordedTotal;
+        rows.push({date:d,hours:recordedTotal,status:'actual',source:'actual'});
         continue;
       }
       if(active?.date === d){

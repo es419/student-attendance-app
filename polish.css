@@ -15,7 +15,6 @@
 .stat-value,
 .entry-pay,
 .entry-time,
-.net-hero-value,
 .shift-timer,
 .cap-label,
 .cal-day-num,
@@ -172,7 +171,7 @@ details.set-group > summary {
     transform 0.38s var(--polish-spring);
 }
 
-/* Focus outline comes from styles.css (brass) — one focus color app-wide. */
+/* Focus outline comes from styles.css (--accent-text) — one focus color app-wide. */
 
 @media (prefers-reduced-motion: reduce) {
   .polish-skeleton span,

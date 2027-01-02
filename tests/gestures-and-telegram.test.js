@@ -70,3 +70,28 @@ test('Telegram clock-out snapshots settings only when creating the month record'
   await existing.c.performAction('owner','clock_out');
   assert.equal(existing.db['attendance:2026-11'].settingsSnapshot,undefined);
 });
+
+test('clock buttons: only a 900ms hold activates; tap/double-tap clicks never do, keyboard does',()=>{
+  const handlers={};let calls=0,timer=null,now=100000;
+  const el={disabled:false,classList:{add(){},remove(){}},querySelector:()=>null,
+    addEventListener:(type,fn)=>{handlers[type]=fn}};
+  const c=vm.createContext({shiftActionBusy:false,softHaptic(){},
+    setTimeout:(fn,ms)=>{timer={fn,ms};return 1},clearTimeout:()=>{timer=null},
+    Date:{now:()=>now}});
+  vm.runInContext(part('const LONG_PRESS_MS','function updateEntryTypeUI('),c);
+  c.attachLongPress(el,()=>{calls++});
+  const down=()=>handlers.pointerdown({button:0,target:{closest:()=>null},preventDefault(){}});
+  const up=()=>handlers.pointerup();
+  const click=detail=>handlers.click({detail});
+  // Tap, then double-tap: clicks with detail 0 (iOS touch) must not activate.
+  down();assert.equal(timer.ms,900);up();click(0);
+  down();up();click(0);click(2);
+  assert.equal(calls,0);
+  // Keyboard/assistive activation: detail 0 with no recent pointer activity.
+  now+=600;click(0);assert.equal(calls,1);
+  // Full hold activates once; the click after release does not re-activate.
+  down();const hold=timer;hold.fn();up();click(0);
+  assert.equal(calls,2);
+  // Releasing early cancels the hold.
+  down();up();assert.equal(timer,null);assert.equal(calls,2);
+});
