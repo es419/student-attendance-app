@@ -4034,12 +4034,13 @@ main.today-active .shift-widget.idle .shift-btn {
 }
 
 /* Today home v2: status first (Jibble/Clockify/משמרון pattern, adapted) */
-.today-status-card{padding:18px;margin-bottom:var(--card-gap);border:1px solid color-mix(in srgb,#6e8ca6 42%,transparent);border-radius:var(--card-radius);background:radial-gradient(120% 140% at 85% -20%,rgba(169,194,214,.28),transparent 55%),linear-gradient(160deg,#24344a,#141f2c 68%);color:#eef3f7;box-shadow:0 16px 36px rgba(15,22,29,.28)}
-.today-status-head{display:flex;justify-content:space-between;gap:12px;margin-bottom:14px;color:#b7cfe2;font-size:var(--text-small);font-weight:var(--weight-semibold)}
-main.today-active .today-status-card .shift-widget{padding:0;margin-bottom:0;border-radius:20px;background:transparent;border:0;box-shadow:none;color:#eef3f7}
+.today-status-card{padding:18px;margin-bottom:var(--card-gap);border:1px solid var(--border);border-radius:var(--card-radius);background:var(--surface);color:var(--ink);box-shadow:var(--card-shadow)}
+.today-status-head{display:flex;justify-content:space-between;gap:12px;margin-bottom:14px;color:var(--ink-faint);font-size:var(--text-small);font-weight:var(--weight-semibold)}
+main.today-active .today-status-card .shift-widget{padding:0;margin-bottom:0;border-radius:20px;background:transparent;border:0;box-shadow:none;color:var(--ink)}
 .today-status-card .shift-status{font-size:var(--text-body-lg);font-weight:var(--weight-semibold)}
-.today-status-card .shift-timer{font-size:clamp(44px,13vw,58px);font-weight:var(--weight-heavy);line-height:1.05;letter-spacing:-1px;color:#fff}
-.today-status-card .departure-hint,.today-status-card .lp-hint,.today-status-card .planned-hint{color:#c3d2de}
+.today-status-card .shift-timer{font-size:clamp(44px,13vw,58px);font-weight:var(--weight-heavy);line-height:1.05;letter-spacing:-1px;color:var(--ink)}
+.today-status-card .departure-hint,.today-status-card .lp-hint,.today-status-card .planned-hint{color:var(--ink-faint)}
+.today-status-card .shift-btn{background:linear-gradient(155deg,#a9c2d6,#6e8ca6);color:#101a23}
 .month-summary-card,.recent-card{padding:18px;margin-bottom:var(--card-gap);border:1px solid var(--border);border-radius:var(--card-radius);background:var(--surface);box-shadow:var(--card-shadow)}
 .month-summary-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
 .month-summary-head h2,.recent-card h2{margin:0;font-size:var(--text-body-lg)}
@@ -4053,3 +4054,20 @@ main.today-active .today-status-card .shift-widget{padding:0;margin-bottom:0;bor
 .recent-row strong,.recent-row div span{display:block}
 .recent-row div span{color:var(--ink-faint);font-size:var(--text-small);margin-top:2px}
 .recent-empty{color:var(--ink-faint);margin:8px 0 0}
+
+/* Today home v3: light, quiet hierarchy like leading attendance apps */
+main.today-active{padding-top:6px}
+main.today-active .today-status-card{padding:20px 18px 18px;border-color:color-mix(in srgb,var(--border) 70%,transparent);box-shadow:none;background:var(--surface)}
+main.today-active .today-status-head{margin-bottom:10px;font-size:12.5px;letter-spacing:.2px}
+main.today-active .today-status-card .shift-status{font-size:15px;color:var(--ink-faint);font-weight:var(--weight-medium)}
+main.today-active .today-status-card .shift-timer{font-size:clamp(40px,12vw,52px);margin:2px 0 6px}
+main.today-active .today-status-card .shift-btn{min-height:60px;border-radius:16px;font-size:17px;box-shadow:0 8px 20px rgba(110,140,166,.28)}
+main.today-active .today-status-card .departure-hint,main.today-active .today-status-card .planned-hint,main.today-active .today-status-card .lp-hint{font-size:13px;margin-top:10px}
+main.today-active .month-summary-card,main.today-active .recent-card{padding:16px 18px;box-shadow:none;border-color:color-mix(in srgb,var(--border) 70%,transparent)}
+main.today-active .month-summary-head{margin-bottom:6px}
+main.today-active .month-summary-row{gap:0;margin-bottom:10px}
+main.today-active .month-summary-row>div{background:transparent;padding:10px 4px;border-radius:0}
+main.today-active .month-summary-row>div+div{border-inline-start:1px solid var(--border)}
+main.today-active .recent-card h2{font-size:15px}
+main.today-active .recent-empty{font-size:13.5px}
+main.today-active .today-details{box-shadow:none}
