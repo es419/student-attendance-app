@@ -106,7 +106,9 @@ test('today home: status first, month summary row, recent shifts, detail collaps
   assert.match(css,/\.today-status-card \.shift-timer\{[^}]*clamp\(44px/);
   assert.ok(css.lastIndexOf('min-height: 72px')>css.indexOf('.salary-hero-card'));
   assert.match(css,/\.shift-widget\.idle>\.shift-btn,main\.today-active \.shift-actions\{position:fixed;[^}]*bottom:calc\(var\(--viewport-bottom\) \+ var\(--nav-clearance\)/);
-  assert.ok(css.lastIndexOf('148px')>css.indexOf('88px'));
+  // Whole round button above the nav pill: dock bottom clears nav height.
+  assert.match(css,/\.shift-dock\{position:fixed;[^}]*bottom:calc\(var\(--viewport-bottom\) \+ var\(--nav-float-bottom\) \+ var\(--nav-height\) \+ 10px\)/);
+  assert.match(css,/\.shift-actions\{bottom:calc\(var\(--viewport-bottom\) \+ var\(--nav-float-bottom\) \+ var\(--nav-height\) \+ 10px\)/);
   assert.match(app,/round-primary','כניסה'/);assert.match(app,/round-primary','יציאה'/);
   assert.match(css,/\.shift-btn\.round-primary\{[^}]*width:112px;height:112px;[^}]*border-radius:50%/);
   assert.match(css,/\.lp-ring-progress\{[^}]*stroke-dasharray:301\.6/);
@@ -122,7 +124,10 @@ test('today home: status first, month summary row, recent shifts, detail collaps
   // Settings apply optimistically; theme-color/color-scheme track the theme.
   assert.match(app,/function queueSettingsSave/);assert.match(app,/function applySettingsOptimistically/);
   assert.match(app,/applySettingsOptimistically\(\{ themeMode:/);
-  assert.match(app,/themeColorMeta/);assert.match(app,/style\.colorScheme/);
+  assert.match(app,/meta\[name="theme-color"\]/);assert.match(app,/style\.colorScheme/);
+  assert.match(html,/name="theme-color" media="\(prefers-color-scheme: dark\)" content="#0f161d"/);
+  assert.match(css,/html\[data-theme="dark"\],html\[data-theme="dark"\] body\{background-color:#0f161d\}/);
+  assert.match(css,/\.status-bar-fill\{position:fixed;top:0;/);
   assert.match(html,/name="color-scheme" content="light dark"/);
   assert.match(css,/html\[data-theme="dark"\]\{color-scheme:dark\}/);
   assert.match(app,/שעות צפויות החודש/);assert.match(app,/שכר נטו צפוי/);assert.match(app,/AttendancePlanner\.forecast/);
