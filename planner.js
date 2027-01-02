@@ -49,7 +49,7 @@
       const date = new Date(year,month,day,12), d=key(date), expected=scheduled(p,date);
       if(Object.hasOwn(perDay,d)){
         actual += Math.max(0, Number(perDay[d].total)||0);
-        rows.push({date:d,hours:perDay[d].total,status:'actual'});
+        rows.push({date:d,hours:perDay[d].total,status:'actual',source:'actual'});
         continue;
       }
       if(active?.date === d){
@@ -62,17 +62,29 @@
         const worked=Math.max(0,elapsed-Math.max(0,breaks-freeBreakMinutes))/60;
         const estimate=Math.max(expected,worked);
         activeEstimate+=estimate;
-        rows.push({date:d,hours:estimate,status:'active'});
+        rows.push({date:d,hours:estimate,status:'active',source:Object.hasOwn(p.overrides,d)?'override':'weekly'});
       }else if(d>=today && expected>0){
         planned+=expected;
-        rows.push({date:d,hours:expected,status:'planned'});
+        rows.push({date:d,hours:expected,status:'planned',source:Object.hasOwn(p.overrides,d)?'override':'weekly'});
       }else if(d<today && expected>0){ missed++; }
     }
+    // Breakdown of the planned part by weekday, so the total can be
+    // audited at a glance (e.g. Sun 12x5 + Wed 7x4 = 88). Dated overrides
+    // are counted separately from the weekly pattern they replace.
+    const breakdown=[];
+    for(const row of rows){
+      if(row.status!=='planned') continue;
+      const weekday=new Date(`${row.date}T12:00:00`).getDay();
+      let part=breakdown.find(b=>b.weekday===weekday&&b.hours===row.hours&&b.source===row.source);
+      if(!part){part={weekday,hours:row.hours,count:0,total:0,source:row.source,dates:[]};breakdown.push(part);}
+      part.count++;part.total+=row.hours;part.dates.push(row.date);
+    }
+    breakdown.sort((a,b)=>a.weekday-b.weekday||a.hours-b.hours);
     const remaining=planned+activeEstimate;
     const projected=actual+remaining;
     const gap=Math.max(0,p.target-projected);
     const editable=rows.filter(r=>r.status==='planned').length;
-    return {actual,planned,activeEstimate,remaining,expected:projected,projected,gap,over:Math.max(0,projected-p.target),perShift:editable ? gap/editable : null,editable,missed,unresolved,rows,target:p.target,daysInMonth};
+    return {actual,planned,activeEstimate,remaining,expected:projected,projected,gap,over:Math.max(0,projected-p.target),perShift:editable ? gap/editable : null,editable,missed,unresolved,rows,breakdown,target:p.target,daysInMonth};
   }
   return {normalize,scheduled,forecast,departure,key};
 });

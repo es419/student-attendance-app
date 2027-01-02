@@ -116,7 +116,7 @@ test('summary response is ignored after an account switch', async()=>{
 });
 test('month switch keeps the visible month/data until a successful read, ignoring double clicks', async()=>{
   const waits=[]; const current=new Date(2026,10,1); const old={days:{old:existing}}; let renders=0;
-  const c=vm.createContext({ currentDate:current, currentUserId:'owner', shiftActionBusy:false,plannerOpen:false,plannerSaving:false,payslipDirty:false,
+  const c=vm.createContext({ currentDate:current, currentUserId:'owner', shiftActionBusy:false,plannerOpen:false,payslipDirty:false,
     monthData:old, payslipActual:null, monthKey:mk, softHaptic(){},setBusyBar(){},normalizePayslip:x=>x,
     writeInitialCache(){},render:()=>renders++,showToast(){},console:quiet,
     kvGetStrict:key=>new Promise(resolve=>waits.push({key,resolve})) });
@@ -128,7 +128,7 @@ test('month switch keeps the visible month/data until a successful read, ignorin
 });
 test('failed month switch leaves both label and entries intact', async()=>{
   const current=new Date(2026,10,1), old={days:{old:existing}};const messages=[];
-  const c=vm.createContext({currentDate:current,currentUserId:'owner',shiftActionBusy:false,plannerOpen:false,plannerSaving:false,payslipDirty:false,
+  const c=vm.createContext({currentDate:current,currentUserId:'owner',shiftActionBusy:false,plannerOpen:false,payslipDirty:false,
     monthData:old,monthKey:mk,softHaptic(){},setBusyBar(){},console:quiet,showToast:m=>messages.push(m),kvGetStrict:async()=>{throw Error('offline')}});
   vm.runInContext(section('let monthChangeBusy =','// ---- settings drawer'),c);await c.changeMonth(1);
   assert.equal(c.currentDate,current);assert.equal(c.monthData,old);assert.match(messages[0],/לא ניתן לטעון/);

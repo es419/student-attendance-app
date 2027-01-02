@@ -11,11 +11,15 @@ await page.route('**/*',route=>{const u=new URL(route.request().url());if(u.path
 page.on('dialog',d=>d.accept());await page.clock.install({time:new Date('2026-11-26T14:00:00+02:00')});await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.locator('#netHero').waitFor();if(await page.locator('#releaseNotes').isVisible())await page.locator('#closeReleaseNotes').click();
 await page.evaluate(()=>{settings.themeMode='dark';settings.accentColor='teal';applyTheme()});await page.screenshot({path:path.join(outputDir,'v2-today.png')});
 assert.equal(await page.locator('.bottom-nav [data-tab]').count(),3);const cardStyle=await page.evaluate(()=>{const w=getComputedStyle(document.querySelector('.shift-widget')),l=getComputedStyle(document.querySelector('.month-summary-card')),b=document.querySelector('.shift-btn').getBoundingClientRect();return {wr:w.borderTopLeftRadius,lr:l.borderTopLeftRadius,shadow:w.boxShadow,margin:w.marginBottom,btnHeight:b.height}});assert.ok(['0px','20px'].includes(cardStyle.wr));assert.equal(cardStyle.lr,'20px');assert.equal(cardStyle.margin,'0px');assert.ok(cardStyle.btnHeight>=58,'clock in/out is a clear primary action');assert.equal(await page.locator('#salaryDetails').getAttribute('open'),null);
-/* CLOCK BLOCK DISABLED FOR BISECT
 // The round clock button must occupy the exact same circle before and
 // after clock-in; break/return is a small side chip that never overlaps it.
 const clockRect=async id=>page.locator(id).evaluate(el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]});
 const idleRect=await clockRect('#clockInBtn');
+const navTop=await page.locator('.bottom-nav').evaluate(el=>el.getBoundingClientRect().top);
+assert.ok(idleRect[1]+idleRect[3]<=navTop-8,'round button is whole, fully above the nav pill, not cut by it');
+const jan=await page.evaluate(()=>{const f=AttendancePlanner.forecast({target:120,weekly:[12,0,0,7,0,0,0],overrides:{}},new Date(2027,0,1,12),{},null,new Date(2027,0,2,12),40);return {expected:f.expected,breakdown:f.breakdown.map(b=>[b.weekday,b.hours,b.count])}});
+assert.equal(jan.expected,88,'Sun 12h + Wed 7h in Jan 2027 is 88 expected hours');
+assert.deepEqual(jan.breakdown,[[0,12,5],[3,7,4]]);
 await page.evaluate(()=>{activeSession={date:'2026-11-26',checkIn:'08:00',breaks:[]};render()});
 await page.locator('#clockOutBtn').waitFor();
 const activeRect=await clockRect('#clockOutBtn');console.log('CLOCK_RECTS',idleRect,activeRect);assert.ok(activeRect.every((v,i)=>Math.abs(v-idleRect[i])<=1),'clock-out button stays exactly where clock-in was');
@@ -28,8 +32,6 @@ await page.locator('#endBreakBtn').waitFor();
 const breakClockRect=await clockRect('#clockOutBtn');console.log('CLOCK_RECT_BREAK',breakClockRect);assert.ok(breakClockRect.every((v,i)=>Math.abs(v-idleRect[i])<=1),'clock-out button does not move on break either');
 await page.evaluate(()=>{activeSession=null;render()});
 await page.locator('#clockInBtn').waitFor();
-*/
-/* THEME BLOCK DISABLED FOR BISECT
 // Theme changes apply instantly, status-bar colour included, without
 // waiting for the settings save to round-trip to the server.
 await page.locator('#settingsToggle').click();
@@ -42,7 +44,6 @@ assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'da
 assert.equal(await page.evaluate(()=>document.getElementById('themeColorMeta').content),'#0f161d','theme-color follows dark theme');
 await page.locator('#settingsClose').click();
 await page.locator('#drawerOverlay').waitFor({state:'hidden'});
-*/
 await page.locator('.today-details > summary').evaluate(el=>el.scrollIntoView({block:'center'}));await page.locator('.today-details > summary').click();await page.locator('#salaryDetails summary').evaluate(el=>el.scrollIntoView({block:'center'}));await page.locator('#salaryDetails summary').click();await page.locator('.pay-breakdown').waitFor();await page.locator('#salaryDetails summary').evaluate(el=>el.scrollIntoView({block:'center'}));await page.locator('#salaryDetails summary').click();await page.locator('.today-details > summary').evaluate(el=>el.scrollIntoView({block:'center'}));await page.locator('.today-details > summary').click();
 await page.locator('[data-tab="shifts"]').click();await page.locator('#shiftSearch').fill('existing');assert.equal(await page.locator('.entry-row').count(),1);await page.locator('#clearShiftFilters').click();assert.equal(await page.locator('.entry-row').count(),2);
 await page.locator('#shiftFilter').selectOption('sick');assert.equal(await page.locator('.entry-row').count(),1);await page.locator('#clearShiftFilters').click();
@@ -79,7 +80,7 @@ for(const tab of ['today','shifts','insights']){
     return {bottom:innerHeight-r.bottom,clearance:parseFloat(getComputedStyle(scroller).paddingBottom),navTop:r.top,lastBottom:content.getBoundingClientRect().bottom,tab:nav.dataset.active};
   });
   assert.equal(geometry.bottom,38,'pill floats above the safe area (34px inset + 4px)');
-  assert.equal(geometry.clearance,tab==='today'?198:114,'scrollable clearance includes pill, float offset and round clock button on today');
+  assert.equal(geometry.clearance,tab==='today'?222:114,'scrollable clearance includes pill, float offset and round clock button on today');
   assert.ok(geometry.lastBottom<=geometry.navTop-10,'last content scrolls above the bar');
   assert.equal(geometry.tab,tab);
 }

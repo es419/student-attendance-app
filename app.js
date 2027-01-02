@@ -666,8 +666,10 @@ function applyTheme(){
   document.documentElement.setAttribute('data-accent', accent);
   document.documentElement.setAttribute('data-progress', settings.progressStyle || 'straight');
 
-  const metaTheme = document.getElementById('themeColorMeta');
-  if(metaTheme) metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#0f161d' : '#eef2f5');
+  // Update every theme-color meta (plain + light/dark media variants) so
+  // browser/PWA chrome follows the in-app theme, not only the OS theme.
+  document.querySelectorAll('meta[name="theme-color"]').forEach(meta =>
+    meta.setAttribute('content', resolvedTheme === 'dark' ? '#0f161d' : '#eef2f5'));
 
   try{
     localStorage.setItem('nc_theme_cache', JSON.stringify({ themeMode: settings.themeMode, accentColor: settings.accentColor }));
@@ -1314,7 +1316,7 @@ async function exportAllHistoryToExcel(){
 // True while the user is typing or has the entry editor open.
 function isUserEditing(){
   if(earlierEntryDraft || payslipDirty) return true;
-  if(plannerOpen || plannerSaving) return true;
+  if(plannerOpen) return true;
   const overlay = document.getElementById('entryEditorOverlay');
   if(overlay && !overlay.hidden) return true;
   const a = document.activeElement;
@@ -1378,7 +1380,11 @@ function expectedFromPlan(plan, calc, monthSettings){
     days[row.date] = { in:'08:00', out, brk:0 };
   }
   const pay = AttendanceCalc.computeMonth({ ...monthData, days }, monthSettings);
-  return { hours: fc.expected, actual: fc.actual, remaining: fc.remaining, gross: pay.gross, net: pay.net };
+  const dayNames = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+  const breakdown = (fc.breakdown || []).map(part => part.source === 'override'
+    ? `שינוי נקודתי ${part.dates.map(d => `${Number(d.slice(8,10))}.${Number(d.slice(5,7))}`).join(', ')}: ${fmtHours(part.hours)}`
+    : `${dayNames[part.weekday]} ${fmtHours(part.hours)}×${part.count}`).join(' · ');
+  return { hours: fc.expected, actual: fc.actual, remaining: fc.remaining, breakdown, gross: pay.gross, net: pay.net };
 }
 
 function expectedMonthHTML(calc, monthSettings){
@@ -1386,7 +1392,7 @@ function expectedMonthHTML(calc, monthSettings){
   const exp = expectedFromPlan(settings.workPlan, calc, monthSettings);
   const expected = exp;
   return `<div class="expected-row" aria-label="צפי לסוף החודש">
-    <div><span>שעות צפויות החודש</span><strong class="mono">${fmtHours(exp.hours)}</strong><small>בפועל ${fmtHours(exp.actual)} + מהיום ${fmtHours(exp.remaining)}</small></div>
+    <div><span>שעות צפויות החודש</span><strong class="mono">${fmtHours(exp.hours)}</strong><small>בפועל ${fmtHours(exp.actual)} + מהיום ${fmtHours(exp.remaining)}</small>${exp.breakdown ? `<small>${exp.breakdown}</small>` : ''}</div>
     <div><span>שכר נטו צפוי</span><strong class="mono">${fmtMoney(expected.net)}</strong><small>ברוטו ${fmtMoney(expected.gross)}</small></div>
   </div>`;
 }
@@ -1801,7 +1807,7 @@ function setupPullToRefresh(){
 }
 
 function switchTab(tab){
-  if((plannerOpen || plannerSaving) && tab !== activeTab){showToast('שמור או בטל את התכנון לפני מעבר למסך אחר');return;}
+  if((plannerOpen) && tab !== activeTab){showToast('שמור או בטל את התכנון לפני מעבר למסך אחר');return;}
   if(tab !== 'today' && tab !== 'shifts' && tab !== 'insights') return;
   saveTabScroll(); // remember the tab we are leaving
   const direction = TAB_ORDER.indexOf(tab) >= TAB_ORDER.indexOf(activeTab) ? 'fwd' : 'back';
@@ -2275,7 +2281,7 @@ async function clearPayslipComparison(){
 let monthChangeBusy = false;
 async function changeMonth(delta){
   if(payslipDirty){showToast('שמור או בטל את השינויים בהשוואה לתלוש לפני מעבר חודש');return;}
-  if(monthChangeBusy || shiftActionBusy || plannerOpen || plannerSaving) return;
+  if(monthChangeBusy || shiftActionBusy || plannerOpen) return;
   monthChangeBusy = true;
   const target = new Date(currentDate.getFullYear(), currentDate.getMonth()+delta, 1);
   const userId = currentUserId;

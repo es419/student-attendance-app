@@ -148,3 +148,12 @@ test('expected: month length changes the planned total for the same pattern',()=
  assert.equal(feb.daysInMonth,28);
  assert.equal(feb.expected,76);
 });
+
+test('expected: breakdown audits the total by weekday and overrides',()=>{
+ const f=janForecast();
+ assert.deepEqual(f.breakdown.map(b=>[b.weekday,b.hours,b.count,b.total,b.source]),
+  [[0,12,5,60,'weekly'],[3,7,4,28,'weekly']]);
+ assert.equal(f.breakdown.reduce((s,b)=>s+b.total,0),f.planned);
+ const o=janForecast({...janPlan,overrides:{'2027-01-08':5}});
+ assert.ok(o.breakdown.some(b=>b.source==='override'&&b.weekday===5&&b.total===5));
+});
