@@ -4139,13 +4139,13 @@ html[data-progress="straight"] .punch-strip{height:7px}
    no top rectangle while idle. Earlier-entry is a small chip beside the
    button, opening a popover. The status card only exists during a shift. */
 main.today-active .today-body{padding-bottom:calc(var(--nav-clearance) + var(--banner-room) + 84px);scroll-padding-bottom:calc(var(--nav-clearance) + var(--banner-room) + 84px)}
-main.today-active .shift-dock{position:fixed;inset-inline:0;bottom:calc(var(--viewport-bottom) + var(--nav-float-bottom) - 34px);z-index:35;display:flex;justify-content:center;align-items:flex-end;pointer-events:none;padding:0;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+main.today-active .shift-dock{position:fixed;inset-inline:0;bottom:calc(var(--viewport-bottom) + var(--nav-float-bottom) + 20px);z-index:35;display:flex;justify-content:center;align-items:flex-end;pointer-events:none;padding:0;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none}
 main.today-active .shift-dock>*{pointer-events:auto}
 main.today-active .shift-widget.idle>.shift-btn.round-primary{width:96px;height:96px;min-height:96px;font-size:20px;border:6px solid var(--bg);box-shadow:0 14px 30px rgba(110,140,166,.45)}
-main.today-active .shift-actions{bottom:calc(var(--viewport-bottom) + var(--nav-float-bottom) - 34px);z-index:35}
+main.today-active .shift-actions{bottom:calc(var(--viewport-bottom) + var(--nav-float-bottom) + 20px);z-index:35}
 main.today-active .shift-actions .shift-btn.round-primary{width:96px;height:96px;min-height:96px;font-size:20px;border:6px solid var(--bg)}
-.earlier-chip{position:absolute;inset-inline-start:max(16px,calc(50% - 168px));bottom:38px;min-height:36px;padding:7px 12px;border:1px solid var(--border);border-radius:999px;background:var(--nav-glass-strong);color:var(--ink-dim);font:inherit;font-size:13px;font-weight:600;box-shadow:0 8px 20px rgba(40,32,18,.14);cursor:pointer}
-.earlier-popover{position:absolute;bottom:118px;inset-inline-start:50%;transform:translateX(50%);display:flex;align-items:center;gap:8px;padding:12px;border:1px solid var(--border);border-radius:18px;background:var(--surface);box-shadow:0 18px 40px rgba(40,32,18,.22);white-space:nowrap}
+.earlier-chip{position:absolute;inset-inline-start:max(16px,calc(50% - 168px));bottom:72px;min-height:36px;padding:7px 12px;border:1px solid var(--border);border-radius:999px;background:var(--nav-glass-strong);color:var(--ink-dim);font:inherit;font-size:13px;font-weight:600;box-shadow:0 8px 20px rgba(40,32,18,.14);cursor:pointer}
+.earlier-popover{position:absolute;bottom:150px;inset-inline-start:50%;transform:translateX(50%);display:flex;align-items:center;gap:8px;padding:12px;border:1px solid var(--border);border-radius:18px;background:var(--surface);box-shadow:0 18px 40px rgba(40,32,18,.22);white-space:nowrap}
 .earlier-popover[hidden]{display:none}
 main.today-active .planned-hint{margin:2px 2px 12px;font-size:13.5px;color:var(--ink-faint);text-align:center}
 @media (max-width:380px){.earlier-chip{inset-inline-start:10px;font-size:12px;padding:6px 9px}}
