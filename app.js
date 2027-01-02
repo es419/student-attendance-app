@@ -1306,6 +1306,23 @@ function recentShiftsHTML(calc){
     return `<div class="recent-row"><div><strong>${weekday} · ${date.slice(8,10)}.${date.slice(5,7)}</strong><span>${when}</span></div><span class="mono">${fmtMoney(h.pay)}</span></div>`;
   }).join('');
 }
+function expectedMonthHTML(calc, monthSettings){
+  if(!settings.workPlan) return '<div class="expected-row expected-empty"><span>שעות צפויות</span><strong>הגדר תכנון עבודה בהגדרות</strong></div>';
+  const fc = AttendancePlanner.forecast(settings.workPlan, currentDate, calc.perDay, activeSession, new Date(), monthSettings.freeBreakMinutes);
+  const days = { ...(monthData.days || {}) };
+  for(const row of fc.rows){
+    if(days[row.date] || !(row.hours > 0)) continue;
+    const endMin = 8 * 60 + Math.round(row.hours * 60);
+    const out = `${String(Math.floor(endMin / 60) % 24).padStart(2,'0')}:${String(endMin % 60).padStart(2,'0')}`;
+    days[row.date] = { in:'08:00', out, brk:0 };
+  }
+  const expected = AttendanceCalc.computeMonth({ ...monthData, days }, monthSettings);
+  return `<div class="expected-row" aria-label="צפי לסוף החודש">
+    <div><span>שעות צפויות החודש</span><strong class="mono">${fmtHours(fc.projected)}</strong></div>
+    <div><span>שכר נטו צפוי</span><strong class="mono">${fmtMoney(expected.net)}</strong><small>ברוטו ${fmtMoney(expected.gross)}</small></div>
+  </div>`;
+}
+
 function render(){
   transitionNext = false;
   renderNow();
@@ -1344,6 +1361,7 @@ function renderNow(){
       <div class="punch-strip"><div class="punch-fill${animateNext ? ' grow' : ''}"><span style="width:${Math.max(0,capPct-overPct)}%;background:var(--teal)"></span><span style="width:${overPct}%;background:var(--rust)"></span></div><div class="punch-holes"></div></div>
       <div class="cap-label"><span>0</span><span><bdi>${fmtHours(calc.rawTotal)}</bdi> מתוך ${monthSettings.monthlyCap} שעות</span></div>
       ${calc.capExceeded ? `<div class="cap-warning">חרגת מ-${monthSettings.monthlyCap} שעות החודש — כ-${fmtHours(calc.unpaid)} שעות לא ישולמו לפי החוזה.</div>` : ''}
+      ${expectedMonthHTML(calc, monthSettings)}
     </section>
     <section class="recent-card"><h2>משמרות אחרונות</h2>${recentShiftsHTML(calc)}</section>
     <details class="today-details">

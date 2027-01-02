@@ -4121,3 +4121,12 @@ html[data-progress="dots"] .punch-strip{height:12px;background:transparent;borde
 html[data-progress="dots"] .punch-fill{-webkit-mask-image:radial-gradient(circle at 6px 50%,#000 5px,transparent 6px);mask-image:radial-gradient(circle at 6px 50%,#000 5px,transparent 6px);-webkit-mask-size:16px 12px;mask-size:16px 12px;-webkit-mask-repeat:repeat-x;mask-repeat:repeat-x}
 html[data-progress="gradient"] .punch-strip{height:14px}
 html[data-progress="gradient"] .punch-fill span:first-child{background:linear-gradient(90deg,var(--teal),#6e8ca6) !important}
+
+/* Expected hours + expected pay: spacious two-column row under the summary. */
+.expected-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+.expected-row>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.expected-row span{font-size:13px;color:var(--ink-faint)}
+.expected-row strong{font-size:22px;font-weight:var(--weight-heavy);color:var(--ink);white-space:nowrap}
+.expected-row small{font-size:12.5px;color:var(--ink-faint)}
+.expected-empty{display:flex;justify-content:space-between;align-items:center}
+.expected-empty strong{font-size:14px;font-weight:var(--weight-semibold)}
