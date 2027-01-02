@@ -17,6 +17,8 @@ const clockRect=async id=>page.locator(id).evaluate(el=>{const r=el.getBoundingC
 const idleRect=await clockRect('#clockInBtn');
 const navTop=await page.locator('.bottom-nav').evaluate(el=>el.getBoundingClientRect().top);
 assert.ok(idleRect[1]<navTop&&idleRect[1]+idleRect[3]>navTop+20,'round button is part of the nav bar, overlapping its top edge, not floating above it');assert.ok(await page.evaluate(()=>{const b=document.getElementById('clockInBtn'),n=document.querySelector('.bottom-nav'),r=b.getBoundingClientRect(),nr=n.getBoundingClientRect();return n.contains(b)&&Math.abs((r.x+r.width/2)-(nr.x+nr.width/2))<=1&&document.elementFromPoint(r.x+r.width/2,r.y+r.height-4)===b||b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height-4))}),'clock button lives in the nav centre slot and its bottom edge is drawn whole, not cut by the pill');
+assert.ok(await page.evaluate(()=>!!document.querySelector('#clockInBtn .haptic-switch input[switch]')),'clock-in button carries iOS switch haptic overlay');
+assert.deepEqual(await page.evaluate(()=>{const calls=[];Object.defineProperty(navigator,'vibrate',{configurable:true,value:p=>{calls.push(p);return true}});clockHaptic('in');clockHaptic('out');return calls}),[[18,40,18],[32,50,32]],'clock haptic vibrate patterns in/out');
 const jan=await page.evaluate(()=>{const f=AttendancePlanner.forecast({target:120,weekly:[12,0,0,7,0,0,0],overrides:{}},new Date(2027,0,1,12),{},null,new Date(2027,0,2,12),40);return {expected:f.expected,breakdown:f.breakdown.map(b=>[b.weekday,b.hours,b.count])}});
 assert.equal(jan.expected,88,'Sun 12h + Wed 7h in Jan 2027 is 88 expected hours');
 assert.deepEqual(jan.breakdown,[[0,12,5],[3,7,4]]);

@@ -98,6 +98,20 @@ function writeInitialCache(userId){
   }catch(e){ /* cache is best-effort */ }
 }
 const softHaptic = () => { try{ if(navigator.vibrate) navigator.vibrate(8); }catch(e){} };
+// Clock in/out haptics. Android/Chromium: navigator.vibrate pattern on
+// success (short double pulse in, longer double pulse out).
+// iOS Safari/PWA has no Vibration API at all (WebKit never shipped it), so
+// the round button carries a transparent native <input type="checkbox"
+// switch> label overlay: a real finger tap on it toggles the switch and
+// iOS plays its system Taptic tick. Scripted clicks do not tick on modern
+// iOS, which is why the overlay must receive the actual tap. Where neither
+// works, the visual pulse below is the fallback confirmation.
+const CLOCK_HAPTIC_PATTERNS = { in:[18,40,18], out:[32,50,32] };
+function clockHaptic(kind){
+  try{ if(navigator.vibrate) navigator.vibrate(CLOCK_HAPTIC_PATTERNS[kind] || 18); }catch(e){}
+  const btn = document.querySelector('.nav-clock-slot .shift-btn.round-primary, .shift-btn.round-primary');
+  if(btn){ btn.classList.remove('haptic-pulse'); void btn.offsetWidth; btn.classList.add('haptic-pulse'); }
+}
 const ICONS = {
   login: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>',
   logout: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
@@ -924,6 +938,7 @@ async function clockIn(earlier = null){
     }catch(e){ console.error('reminders failed', e); } // reminders are best-effort
     earlierEntryDraft = null;
     renderShiftWidget();
+    clockHaptic('in');
     showToast('המשמרת התחילה — בהצלחה!');
   });
 }
@@ -1002,6 +1017,7 @@ async function clockOut(){
       try{ await loadMonth(currentDate); }catch(e){ monthData = latest; }
     }
     render();
+    clockHaptic('out');
     showToast('המשמרת הסתיימה ונשמרה');
     checkCapWarning();
   });
@@ -1024,9 +1040,14 @@ function openStaleSessionEditor(){
 }
 
 function lpButton(id, extraClass, label, ariaLabel){
+  // Round clock button only: transparent native switch overlay so a real
+  // tap ticks the iPhone Taptic Engine (see clockHaptic). aria-hidden and
+  // out of the tab order; the button keeps the accessible name/action.
+  const hapticSwitch = (extraClass||'').includes('round-primary')
+    ? '<label class="haptic-switch" aria-hidden="true"><input type="checkbox" switch tabindex="-1" aria-hidden="true"></label>' : '';
   return `<button id="${id}" class="shift-btn lp ${extraClass||''}" type="button"${ariaLabel ? ` aria-label="${ariaLabel}"` : ''}>
     <svg class="lp-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="lp-ring-track" cx="50" cy="50" r="48"/><circle class="lp-ring-progress" cx="50" cy="50" r="48"/></svg>
-    <span class="lp-fill"></span><span class="lp-label">${label}</span>
+    <span class="lp-fill"></span><span class="lp-label">${label}</span>${hapticSwitch}
   </button>`;
 }
 
@@ -1915,13 +1936,13 @@ function wireShiftWidget(){
   const discardStaleBtn = document.getElementById('discardStaleBtn');
   if(resolveStaleBtn) resolveStaleBtn.addEventListener('click', openStaleSessionEditor);
   if(discardStaleBtn) attachLongPress(discardStaleBtn, discardStaleSession);
-  if(inBtn) attachLongPress(inBtn, clockIn);
+  if(inBtn) attachLongPress(inBtn, clockIn, 650, false); // success haptic in clockIn
   if(startBreakBtn) attachLongPress(startBreakBtn, startBreak);
   if(endBreakBtn) attachLongPress(endBreakBtn, endBreak);
-  if(outBtn) attachLongPress(outBtn, clockOut);
+  if(outBtn) attachLongPress(outBtn, clockOut, 650, false); // success haptic in clockOut
 }
 
-function attachLongPress(el, callback, duration=650){
+function attachLongPress(el, callback, duration=650, completionHaptic=true){
   let timer = null;
   const fill = el.querySelector('.lp-fill');
   const ring = el.querySelector('.lp-ring-progress');
@@ -1930,7 +1951,9 @@ function attachLongPress(el, callback, duration=650){
   function start(ev){
     if(el.disabled || shiftActionBusy || (ev.button !== undefined && ev.button !== 0)) return;
     cancel();
-    ev.preventDefault();
+    // Do not preventDefault a tap on the iOS switch overlay: that would
+    // stop the switch toggling and kill the Taptic tick.
+    if(!ev.target.closest?.('.haptic-switch')) ev.preventDefault();
     el.classList.add('pressing');
     if(fill){
       fill.style.transition = 'none';
@@ -1949,7 +1972,7 @@ function attachLongPress(el, callback, duration=650){
     }
     timer = setTimeout(() => {
       el.classList.remove('pressing');
-      if(navigator.vibrate) navigator.vibrate(12);
+      if(completionHaptic) softHaptic();
       callback();
     }, duration);
   }
