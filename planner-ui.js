@@ -51,28 +51,36 @@ function wirePlanner(){
       });
     }
   });
-  form.addEventListener('submit',async ev=>{
+  form.addEventListener('submit',ev=>{
     ev.preventDefault();
-    if(plannerSaving || !form.reportValidity()) return;
+    if(!form.reportValidity()) return;
     const weekly=Array.from(form.querySelectorAll('[data-plan-day]'),input=>Number(input.value));
     const target=Number($('#planTarget').value);
     const overrides=Array.from(form.querySelectorAll('[data-plan-date]'),input=>[input.dataset.planDate,input.value]);
-    plannerSaving=true;
-    form.querySelectorAll('input,button').forEach(el=>el.disabled=true);
-    $('#planSaveStatus').textContent='שומר תכנון…';
-    try{
+    const previousPlan=settings.workPlan;
+    const optimistic=AttendancePlanner.normalize(previousPlan);
+    optimistic.weekly=weekly;optimistic.target=target;
+    for(const [date,value] of overrides){if(value==='') delete optimistic.overrides[date];else optimistic.overrides[date]=Number(value);}
+    // Apply immediately and persist in the background (in the same queue as
+    // every other settings change); a failure restores the previous plan.
+    settings={...settings,workPlan:optimistic};
+    writeInitialCache(currentUserId);plannerOpen=false;
+    render();renderPlannerSettings();showToast('התכנון עודכן');
+    queueSettingsTask(async()=>{
       const latest=normalizeSettings(await kvGetStrict('settings'));
       const next=AttendancePlanner.normalize(latest.workPlan);
       next.weekly=weekly;next.target=target;
       for(const [date,value] of overrides){if(value==='') delete next.overrides[date];else next.overrides[date]=Number(value);}
       latest.workPlan=next;
       if(!await kvSet('settings',latest)) throw new Error('save failed');
-      settings=latest;writeInitialCache(currentUserId);plannerOpen=false;
-      render();renderPlannerSettings();showToast('התכנון נשמר');
-    }catch(error){
-      $('#planSaveStatus').textContent='התכנון לא נשמר. בדוק חיבור ונסה שוב; הערכים שהזנת נשארו כאן.';
-      form.querySelectorAll('input,button').forEach(el=>el.disabled=false);
-    }finally{plannerSaving=false;}
+    },()=>{
+      if(settings.workPlan===optimistic){
+        settings={...settings,workPlan:previousPlan};
+        writeInitialCache(currentUserId);
+        render();renderPlannerSettings();
+      }
+      showToast('התכנון לא נשמר. בדוק חיבור ונסה שוב.');
+    });
   });
 }
 function plannedTodayHint(){

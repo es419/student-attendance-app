@@ -4173,3 +4173,7 @@ main.today-active .shift-widget:is(.active,.on-break) .shift-actions .shift-btn:
 main.today-active .shift-widget:is(.active,.on-break) .shift-actions .shift-btn:not(.round-primary) .lp-label{display:inline-flex;align-items:center;gap:6px}
 main.today-active .shift-widget:is(.active,.on-break) .shift-actions .shift-btn:not(.round-primary) .ico{width:16px;height:16px;margin-inline-end:0}
 @media (max-width:380px){main.today-active .shift-widget:is(.active,.on-break) .shift-actions .shift-btn:not(.round-primary){inset-inline-start:10px;font-size:12px;padding:7px 10px}}
+
+/* Native chrome (status bar text, scrollbars, form controls) follows the theme. */
+html[data-theme="light"]{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark}

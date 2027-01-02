@@ -119,5 +119,11 @@ test('today home: status first, month summary row, recent shifts, detail collaps
   const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
   for(const style of ['straight','wavy','segmented','dots','gradient']){assert.match(html,new RegExp('data-progress-style="'+style+'"'));assert.match(css,new RegExp('data-progress="'+style+'"|data-style="'+style+'"'))}
   assert.match(app,/progressStyle: 'straight'/);assert.match(app,/saveSettingsToStorage\(\{ progressStyle:/);
+  // Settings apply optimistically; theme-color/color-scheme track the theme.
+  assert.match(app,/function queueSettingsSave/);assert.match(app,/function applySettingsOptimistically/);
+  assert.match(app,/applySettingsOptimistically\(\{ themeMode:/);
+  assert.match(app,/themeColorMeta/);assert.match(app,/style\.colorScheme/);
+  assert.match(html,/name="color-scheme" content="light dark"/);
+  assert.match(css,/html\[data-theme="dark"\]\{color-scheme:dark\}/);
   assert.match(app,/שעות צפויות החודש/);assert.match(app,/שכר נטו צפוי/);assert.match(app,/AttendancePlanner\.forecast/);
 });

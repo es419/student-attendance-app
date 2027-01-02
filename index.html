@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BQtDDJ2jwNv/0qfBXDI6pxB7+qB5cCtsG4D6romza4o=' 'sha256-ynKc3SySwS5/FjiKq50MOovqeTxKQvr2GlQwGsx0hxU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://ojzemdselyxxscbbvssm.supabase.co wss://ojzemdselyxxscbbvssm.supabase.co; worker-src 'self'; manifest-src 'self'; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XRQwQLnCTOMDgmHruOCsdsdh2ciAXQTJ2fGdn0kjOII=' 'sha256-ynKc3SySwS5/FjiKq50MOovqeTxKQvr2GlQwGsx0hxU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://ojzemdselyxxscbbvssm.supabase.co wss://ojzemdselyxxscbbvssm.supabase.co; worker-src 'self'; manifest-src 'self'; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>נוכחות</title>
 <link rel="preload" as="image" href="icon-192.png" fetchpriority="high">
@@ -26,6 +26,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="format-detection" content="telephone=no">
 <meta name="theme-color" id="themeColorMeta" content="#0f161d">
+<meta name="color-scheme" content="light dark">
 <script>
 // Apply saved theme instantly to prevent Flash of Unstyled Content (FOUC)
 (function(){
@@ -36,6 +37,7 @@
       mode = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
     }
     document.documentElement.setAttribute('data-theme', mode);
+    document.documentElement.style.colorScheme = mode;
     document.documentElement.setAttribute('data-accent', (cached && cached.accentColor) ? cached.accentColor : 'bronze');
     var meta = document.getElementById('themeColorMeta');
     if(meta) meta.setAttribute('content', mode === 'dark' ? '#0f161d' : '#eef2f5');
