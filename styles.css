@@ -111,12 +111,12 @@
 /* ---- base theme (dark / light) ---- */
 /* ---- accent color (independent of dark/light) ---- */
 html[data-accent="bronze"] {
-  /* Warm bronze accent: #a67c44 (light) / #d4ac72 (dark, as --brass-bright
+  /* Blue-gray accent matching the new icon: #6e8ca6 (light) / #a9c2d6 (dark, as --brass-bright
      and dark --accent-text). --brass is the fill/border shade in both
      themes; text uses --accent-text, darkened in light mode for AA. */
-  --brass: #a67c44;
-  --brass-bright: #d4ac72;
-  --accent-text: #d4ac72;
+  --brass: #6e8ca6;
+  --brass-bright: #a9c2d6;
+  --accent-text: #b7cfe2;
 }
 html[data-accent="copper"] {
   --accent-text: #e0a37c;
@@ -126,9 +126,9 @@ html[data-accent="teal"] {
 }
 /* in light mode, direct-on-background accent TEXT needs to be darker for contrast — button gradients (--brass-bright) stay the same since button text is dark regardless */
 /* Light accent-text shades are AA derivatives (>= 4.5:1 on --bg, --surface
-   and --surface-2); the base accent #a67c44 itself is only 3.2-3.8:1. */
+   and --surface-2); the base accent #6e8ca6 itself is only 3.2-3.8:1. */
 html[data-theme="light"][data-accent="bronze"] {
-  --accent-text: #7d5f30;
+  --accent-text: #33536e;
 }
 html[data-theme="light"][data-accent="copper"] {
   --accent-text: #95552f;
@@ -283,7 +283,7 @@ button {
 }
 #authSubmitBtn {
   background: linear-gradient(155deg, var(--brass-bright), var(--brass));
-  color: #17130a;
+  color: #101a23;
   border: none;
   font-weight: 700;
   box-shadow: 0 3px 12px color-mix(in srgb, var(--brass) 16%, transparent);
@@ -438,7 +438,7 @@ main {
   cursor: pointer;
   font-family: var(--font);
   background: linear-gradient(155deg, var(--brass-bright), var(--brass));
-  color: #17130a;
+  color: #101a23;
 }
 .shift-btn:hover {
   filter: brightness(1.06);
@@ -665,7 +665,7 @@ h2 {
 #entryForm button {
   grid-column: 1 / -1;
   background: linear-gradient(155deg, var(--brass-bright), var(--brass));
-  color: #17130a;
+  color: #101a23;
   border: none;
   font-weight: 700;
   font-size: 13.5px;
@@ -897,7 +897,7 @@ h2 {
 }
 .view-toggle button.active {
   background: var(--brass);
-  color: #17130a;
+  color: #101a23;
   font-weight: 700;
 }
 
@@ -1020,7 +1020,7 @@ h2 {
 }
 .theme-mode-btn.active {
   background: var(--brass);
-  color: #17130a;
+  color: #101a23;
   border-color: transparent;
 }
 .accent-swatches {
@@ -1055,7 +1055,7 @@ h2 {
 #saveSettings {
   width: 100%;
   background: linear-gradient(155deg, var(--brass-bright), var(--brass));
-  color: #17130a;
+  color: #101a23;
   border: none;
   font-weight: 700;
   box-shadow: 0 3px 12px color-mix(in srgb, var(--amber) 14%, transparent);
@@ -1680,7 +1680,7 @@ main {
 }
 .payslip-actions button {
   background: linear-gradient(155deg, var(--brass-bright), var(--brass));
-  color: #17130a;
+  color: #101a23;
   border: 0;
   border-radius: 8px;
   padding: 9px;
@@ -1933,7 +1933,7 @@ main.today-active .sick-note {
   border-radius: 14px;
   padding: 6px 14px;
   background: var(--brass);
-  color: #17130a;
+  color: #101a23;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -2356,7 +2356,7 @@ main.shifts-active .entries-list #entriesContainer {
 }
 .plan-actions button[type="submit"] {
   background: var(--brass-bright);
-  color: #1c1b18;
+  color: #16202a;
   font-weight: 700;
 }
 .shift-save-status:empty {
@@ -2918,7 +2918,7 @@ main.month-loading #entriesContainer {
   font-size: 13.5px;
   cursor: pointer;
   background: linear-gradient(155deg, var(--brass-bright), var(--brass));
-  color: #17130a;
+  color: #101a23;
 }
 :root {
   --ease-out: cubic-bezier(0.2, 0.82, 0.2, 1);
@@ -3043,46 +3043,46 @@ summary:focus-visible {
 /* The bar is anchored to the bottom edge of the app frame, full width,
    over the full-height scroll surface. No footer row or viewport-size
    guess is needed, and its position never depends on visualViewport. */
-/* Warm palette. --ink-dim is the approved secondary text; --ink-faint is
+/* Blue-gray palette matching the new icon. --ink-dim is the approved secondary text; --ink-faint is
    its faintest AA derivative (4.6:1 on --surface-2), so the two sit close
    by design. Semantic text shades derive from --success/--warning/--error. */
 html[data-theme="light"] {
-  --bg: #f6f4f0;
+  --bg: #eef2f5;
   --surface: #ffffff;
-  --surface-2: #efece6;
-  --border: #ddd7cb;
-  --ink: #1c1b18;
-  --ink-dim: #6b675e;
-  --ink-faint: #6f6a60;
+  --surface-2: #e2e8ee;
+  --border: #cbd6df;
+  --ink: #16202a;
+  --ink-dim: #52606d;
+  --ink-faint: #5a6875;
   --rust: #c0392b;
   --rust-text: #a93226;
   --amber: #8f5d10;
   --teal: #256b4d;
   --sick: #8e4f86;
-  --card-shadow: 0 10px 30px rgba(60, 48, 28, 0.08);
+  --card-shadow: 0 10px 30px rgba(30, 45, 60, 0.10);
   --nav-glass: rgba(255, 255, 255, 0.62);
   --nav-glass-strong: rgba(255, 255, 255, 0.92);
   --nav-border: rgba(255, 255, 255, 0.75);
   --nav-highlight: rgba(255, 255, 255, 0.6);
 }
 html[data-theme="dark"] {
-  --bg: #121110;
-  --surface: #1d1c1a;
-  --surface-2: #282724;
-  --border: #35322e;
-  --ink: #f2efe9;
-  --ink-dim: #a8a29a;
-  --ink-faint: #989184;
+  --bg: #0f161d;
+  --surface: #18222c;
+  --surface-2: #212e3a;
+  --border: #2e3e4d;
+  --ink: #eef3f7;
+  --ink-dim: #a9b7c2;
+  --ink-faint: #9fb0be;
   --rust: #e5735f;
   --rust-text: #e08a72;
   --amber: #c98f2e;
   --teal: #4caf85;
   --sick: #c48bbd;
   --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-  --nav-glass: rgba(29, 28, 26, 0.58);
-  --nav-glass-strong: rgba(29, 28, 26, 0.94);
-  --nav-border: rgba(242, 239, 233, 0.16);
-  --nav-highlight: rgba(242, 239, 233, 0.12);
+  --nav-glass: rgba(24, 34, 44, 0.58);
+  --nav-glass-strong: rgba(24, 34, 44, 0.94);
+  --nav-border: rgba(238, 243, 247, 0.16);
+  --nav-highlight: rgba(238, 243, 247, 0.12);
 }
 html[data-accent="copper"] {
   --brass: #c17f5a;
@@ -3093,7 +3093,7 @@ html[data-accent="teal"] {
 
 /* Floating Liquid-Glass pill, in the language of es419/how-much-left
    ("כמה נשאר לי באמת"): fully rounded glass capsule, 6px inner padding,
-   a bronze-tinted indicator that slides between tabs, 12px labels under
+   a blue-gray-tinted indicator that slides between tabs, 12px labels under
    20px line icons. Side margins, lifted bottom and height stay exactly
    as the viewport-jump fix set them: anchored by CSS only, no
    visualViewport input, safe-area counted once in --nav-float-bottom. */
@@ -3155,7 +3155,7 @@ html[data-accent="teal"] {
   /* Colour only: no position animation, nothing that can jump. */
   transition: color 0.18s ease, transform 0.15s var(--ease-out);
 }
-/* Sliding active indicator, as in how-much-left: one bronze-tinted
+/* Sliding active indicator, as in how-much-left: one blue-gray-tinted
    capsule a third of the pill wide, springing between tabs. Position is
    pure CSS from the nav's data-active (app.js already maintains it), so
    no JS measures or moves the bar. RTL: the first tab sits at the
@@ -3633,7 +3633,7 @@ html[data-accent="teal"] {
   border: 0;
   border-radius: 12px;
   background: var(--brass);
-  color: #17130a;
+  color: #101a23;
   padding: 9px 14px;
   font-weight: 700;
   font-size: 13px;

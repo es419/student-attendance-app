@@ -25,7 +25,7 @@
 <meta name="apple-mobile-web-app-title" content="נוכחות">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="format-detection" content="telephone=no">
-<meta name="theme-color" id="themeColorMeta" content="#121110">
+<meta name="theme-color" id="themeColorMeta" content="#0f161d">
 <script>
 // Apply saved theme instantly to prevent Flash of Unstyled Content (FOUC)
 (function(){
@@ -38,7 +38,7 @@
     document.documentElement.setAttribute('data-theme', mode);
     document.documentElement.setAttribute('data-accent', (cached && cached.accentColor) ? cached.accentColor : 'bronze');
     var meta = document.getElementById('themeColorMeta');
-    if(meta) meta.setAttribute('content', mode === 'dark' ? '#121110' : '#f6f4f0');
+    if(meta) meta.setAttribute('content', mode === 'dark' ? '#0f161d' : '#eef2f5');
   }catch(e){
     document.documentElement.setAttribute('data-theme', 'light');
   }
