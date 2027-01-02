@@ -150,7 +150,7 @@ IIFE סגורים: `updates.js` נוגע רק ב־`window.AttendanceRelease`,
 
 | נתיב | תפקיד |
 |---|---|
-| `tests/*.test.js` | בדיקות `node:test` (147): חישוב, תכנון, רשומות, אמינות שמירה/מעבר חודש, מחוות, פעולות בוט, עקביות אפליקציה–בוט (`telegram-consistency.test.js`), Service Worker, viewport. |
+| `tests/*.test.js` | בדיקות `node:test` (148): חישוב, תכנון, רשומות, אמינות שמירה/מעבר חודש, מחוות, פעולות בוט, עקביות אפליקציה–בוט (`telegram-consistency.test.js`), Service Worker, viewport. |
 | `tests/fixtures/supabase-mock.js` | חשבון/לקוח Supabase מדומה לבדיקות דפדפן. בדיקות לא נוגעות בחשבון חי. |
 | `scripts/browser-smoke.cjs` | בדיקת Playwright (Chromium), כולל עדכון Service Worker אמיתי מול חשבון מדומה. `npm run test:browser`. |
 | `scripts/viewport-smoke.cjs` | בדיקת WebKit במידות iPhone. `npm run test:webkit`. אינה תחליף ל־PWA אמיתי באייפון. |
