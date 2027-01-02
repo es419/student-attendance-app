@@ -1315,9 +1315,8 @@ function renderNow(){
 
   main.innerHTML = `
     <div class="tab-panel" data-panel="today" ${activeTab!=='today' ? 'hidden' : ''}>
-    ${buildShiftWidget()}
     <div class="today-body scroll-area">
-    <section class="ledger-card">
+    <section class="ledger-card salary-hero-card">
       <div class="net-hero">
         <span class="net-hero-label">נטו משוער · ${HE_MONTHS[currentDate.getMonth()]} ${currentDate.getFullYear()}</span>
         <span class="net-hero-value mono" id="netHero" data-value="${Math.round(calc.net)}">${fmtMoney(calc.net)}</span>
@@ -1336,6 +1335,11 @@ function renderNow(){
         <div class="punch-holes"></div>
       </div>
 
+      ${calc.capExceeded ? `<div class="cap-warning">חרגת מ-${monthSettings.monthlyCap} שעות החודש — כ-${fmtHours(calc.unpaid)} שעות לא ישולמו לפי החוזה.</div>` : ''}
+    </section>
+    ${buildShiftWidget()}
+    <details class="today-details">
+      <summary>פרטי החודש</summary>
       <div class="ledger-grid">
         <div class="ledger-stat regular"><span class="stat-label">רגילות</span><span class="stat-value mono">${fmtHours(calc.paidRegular)}</span></div>
         <div class="ledger-stat ot125"><span class="stat-label">125%</span><span class="stat-value mono">${fmtHours(calc.paidOt125)}</span></div>
@@ -1343,7 +1347,6 @@ function renderNow(){
         <div class="ledger-stat"><span class="stat-label">סה"כ בפועל</span><span class="stat-value mono">${fmtHours(calc.rawTotal)}</span></div>
       </div>
 
-      ${calc.capExceeded ? `<div class="cap-warning">חרגת מ-${monthSettings.monthlyCap} שעות החודש — כ-${fmtHours(calc.unpaid)} שעות לא ישולמו לפי החוזה.</div>` : ''}
       ${calc.excessBreakMinTotal > 0 ? `<div class="break-note">${ICONS.coffee}החודש נוכו ${Math.round(calc.excessBreakMinTotal)} דק׳ (${fmtHours(calc.excessBreakMinTotal/60)} ש׳) בגין חריגות הפסקה מעבר ל-${monthSettings.freeBreakMinutes} הדק׳ הפטורות ליום.</div>` : ''}
       ${calc.sickDays > 0 ? `<div class="sick-note">נכללו ${calc.sickDays} ימי מחלה (${fmtHours(calc.sickHours)} שעות), לפי התקן שהוגדר.</div>` : ''}
 
@@ -1357,7 +1360,7 @@ function renderNow(){
           ${calc.deductionAmounts.map(d => `<div class="pay-row"><span>${escapeHtml(d.name)} (${d.percent}%)</span><span class="mono">-${fmtMoney(d.amount)}</span></div>`).join('')}
         </div>
       </div></details>
-    </section>
+    </details>
     ${buildPayslipCard(calc)}
     </div>
     </div>
