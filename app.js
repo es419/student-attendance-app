@@ -1306,9 +1306,8 @@ function recentShiftsHTML(calc){
     return `<div class="recent-row"><div><strong>${weekday} · ${date.slice(8,10)}.${date.slice(5,7)}</strong><span>${when}</span></div><span class="mono">${fmtMoney(h.pay)}</span></div>`;
   }).join('');
 }
-function expectedMonthHTML(calc, monthSettings){
-  if(!settings.workPlan) return '<div class="expected-row expected-empty"><span>שעות צפויות</span><strong>הגדר תכנון עבודה בהגדרות</strong></div>';
-  const fc = AttendancePlanner.forecast(settings.workPlan, currentDate, calc.perDay, activeSession, new Date(), monthSettings.freeBreakMinutes);
+function expectedFromPlan(plan, calc, monthSettings){
+  const fc = AttendancePlanner.forecast(plan, currentDate, calc.perDay, activeSession, new Date(), monthSettings.freeBreakMinutes);
   const days = { ...(monthData.days || {}) };
   for(const row of fc.rows){
     if(days[row.date] || !(row.hours > 0)) continue;
@@ -1316,9 +1315,16 @@ function expectedMonthHTML(calc, monthSettings){
     const out = `${String(Math.floor(endMin / 60) % 24).padStart(2,'0')}:${String(endMin % 60).padStart(2,'0')}`;
     days[row.date] = { in:'08:00', out, brk:0 };
   }
-  const expected = AttendanceCalc.computeMonth({ ...monthData, days }, monthSettings);
+  const pay = AttendanceCalc.computeMonth({ ...monthData, days }, monthSettings);
+  return { hours: fc.projected, gross: pay.gross, net: pay.net };
+}
+
+function expectedMonthHTML(calc, monthSettings){
+  if(!settings.workPlan) return '<div class="expected-row expected-empty"><span>שעות צפויות</span><strong>הגדר תכנון עבודה בהגדרות</strong></div>';
+  const exp = expectedFromPlan(settings.workPlan, calc, monthSettings);
+  const expected = exp;
   return `<div class="expected-row" aria-label="צפי לסוף החודש">
-    <div><span>שעות צפויות החודש</span><strong class="mono">${fmtHours(fc.projected)}</strong></div>
+    <div><span>שעות צפויות החודש</span><strong class="mono">${fmtHours(exp.hours)}</strong></div>
     <div><span>שכר נטו צפוי</span><strong class="mono">${fmtMoney(expected.net)}</strong><small>ברוטו ${fmtMoney(expected.gross)}</small></div>
   </div>`;
 }
