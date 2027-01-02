@@ -4180,3 +4180,26 @@ html[data-theme="dark"]{color-scheme:dark}
 html[data-theme="light"],html[data-theme="light"] body{background-color:#eef2f5}
 html[data-theme="dark"],html[data-theme="dark"] body{background-color:#0f161d}
 .status-bar-fill{position:fixed;top:0;inset-inline:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;pointer-events:none}
+
+/* Today home v8: the round clock button is part of the nav bar itself.
+   The bar is a 5-slot grid (today, shifts, clock, insights, settings);
+   the circle sits in the centre slot, slightly raised, drawn whole over
+   the pill with a background-coloured ring so it reads as a notch in the
+   bar, not a button floating above it. Same circle idle/active/on-break,
+   reachable from every tab. Chips sit just above the bar at the side. */
+.bottom-nav.tab-bar{display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;align-items:center;--nav-tab-w:calc((100% - 96px)/4)}
+.bottom-nav .tab-btn{padding:7px 2px}
+.bottom-nav .pill-indicator{width:var(--nav-tab-w);inset-inline-start:6px;transition:inset-inline-start .35s cubic-bezier(.3,1.2,.3,1)}
+.bottom-nav[data-active="shifts"] .pill-indicator{transform:none;inset-inline-start:calc(6px + var(--nav-tab-w))}
+.bottom-nav[data-active="insights"] .pill-indicator{transform:none;inset-inline-start:calc(90px + var(--nav-tab-w)*2)}
+.nav-clock-slot{position:relative;width:84px;height:100%;z-index:2}
+.nav-clock-slot .shift-btn.round-primary{position:absolute;left:50%;top:50%;transform:translate(-50%,-56%);flex:none;width:76px;height:76px;min-height:76px;padding:0;border:6px solid var(--bg);border-radius:50%;font-size:19px;font-weight:var(--weight-heavy);overflow:visible;background:linear-gradient(155deg,#a9c2d6,#6e8ca6);color:#101a23;box-shadow:0 10px 24px rgba(110,140,166,.45);cursor:pointer}
+.nav-clock-slot .shift-btn.round-primary .lp-ring{inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px)}
+.nav-clock-slot .shift-btn.round-primary:active{transform:translate(-50%,-56%) scale(.97)}
+main.today-active .today-body{padding-bottom:calc(var(--nav-clearance) + var(--banner-room) + 44px);scroll-padding-bottom:calc(var(--nav-clearance) + var(--banner-room) + 44px)}
+main.today-active .shift-dock{bottom:calc(var(--viewport-bottom) + var(--nav-float-bottom) + var(--nav-height) + 10px);height:40px}
+main.today-active .shift-widget.idle .earlier-chip{bottom:0}
+main.today-active .earlier-popover{bottom:52px}
+main.today-active .shift-widget:is(.active,.on-break) .shift-actions{bottom:calc(var(--viewport-bottom) + var(--nav-float-bottom) + var(--nav-height) + 10px);height:40px}
+main.today-active .shift-widget:is(.active,.on-break) .shift-actions .shift-btn:not(.round-primary){bottom:0}
+@media (max-height:640px){main.today-active .tab-panel[data-panel="today"]{padding-bottom:calc(var(--nav-clearance) + var(--banner-room) + 44px)}}

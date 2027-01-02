@@ -1852,6 +1852,7 @@ function updateShiftBusy(){
   if(!widget) return;
   widget.setAttribute('aria-busy', String(shiftActionBusy));
   widget.querySelectorAll('button,input').forEach(button=>button.disabled=shiftActionBusy);
+  document.querySelectorAll('#navClockSlot button').forEach(button=>button.disabled=shiftActionBusy);
   let status=widget.querySelector('.shift-save-status');
   if(!status){status=document.createElement('p');status.className='shift-save-status lp-hint';status.setAttribute('role','status');widget.append(status);}
   status.textContent=shiftActionBusy?'שומר את הפעולה…':'';
@@ -1877,6 +1878,13 @@ function renderShiftWidget(){
 }
 
 function wireShiftWidget(){
+  // The round clock button lives inside the nav bar itself (centre slot),
+  // not floating above it: move the freshly rendered button into the bar
+  // so it is drawn whole, in the same place idle/active/on-break, and is
+  // reachable from every tab. Chips (earlier/break) stay in the widget.
+  const slot = document.getElementById('navClockSlot');
+  const roundBtn = document.querySelector('.shift-widget .shift-btn.round-primary');
+  if(slot){ if(roundBtn) slot.replaceChildren(roundBtn); else slot.replaceChildren(); }
   const earlierToggle = document.getElementById('earlierEntryToggle');
   if(earlierToggle){
     const form = document.getElementById('earlierEntryForm');
@@ -2470,6 +2478,7 @@ $('#pushToggleBtn').addEventListener('click', async () => {
 });
 
 $('#settingsToggle').addEventListener('click', () => { softHaptic(); openSettings(); });
+$('#navSettingsBtn')?.addEventListener('click', () => { softHaptic(); openSettings(); });
 $('#settingsClose').addEventListener('click', closeSettings);
 $('#drawerOverlay').addEventListener('click', closeSettings);
 document.addEventListener('keydown', (ev) => {

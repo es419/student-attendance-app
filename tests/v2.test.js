@@ -106,14 +106,16 @@ test('today home: status first, month summary row, recent shifts, detail collaps
   assert.match(css,/\.today-status-card \.shift-timer\{[^}]*clamp\(44px/);
   assert.ok(css.lastIndexOf('min-height: 72px')>css.indexOf('.salary-hero-card'));
   assert.match(css,/\.shift-widget\.idle>\.shift-btn,main\.today-active \.shift-actions\{position:fixed;[^}]*bottom:calc\(var\(--viewport-bottom\) \+ var\(--nav-clearance\)/);
-  // Whole round button above the nav pill: dock bottom clears nav height.
-  assert.match(css,/\.shift-dock\{position:fixed;[^}]*bottom:calc\(var\(--viewport-bottom\) \+ var\(--nav-float-bottom\) \+ var\(--nav-height\) \+ 10px\)/);
-  assert.match(css,/\.shift-actions\{bottom:calc\(var\(--viewport-bottom\) \+ var\(--nav-float-bottom\) \+ var\(--nav-height\) \+ 10px\)/);
+  // Round button is part of the nav bar: centre slot in a 5-slot grid,
+  // moved into the bar by wireShiftWidget, whole and not floating above.
+  assert.match(css,/\.bottom-nav\.tab-bar\{display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr/);
+  assert.match(css,/\.nav-clock-slot \.shift-btn\.round-primary\{position:absolute;left:50%;top:50%;transform:translate\(-50%,-56%\);[^}]*width:76px;height:76px/);
+  assert.match(app,/navClockSlot/);assert.match(app,/slot\.replaceChildren\(roundBtn\)/);
   assert.match(app,/round-primary','כניסה'/);assert.match(app,/round-primary','יציאה'/);
   assert.match(css,/\.shift-btn\.round-primary\{[^}]*width:112px;height:112px;[^}]*border-radius:50%/);
   assert.match(css,/\.lp-ring-progress\{[^}]*stroke-dasharray:301\.6/);
   // Active/on-break dock: round button centred exactly like idle, break is a chip.
-  assert.match(css,/\.shift-widget:is\(\.active,\.on-break\) \.shift-actions\{inset-inline:0;[^}]*height:96px/);
+  assert.match(css,/\.shift-widget:is\(\.active,\.on-break\) \.shift-actions\{bottom:calc\(var\(--viewport-bottom\) \+ var\(--nav-float-bottom\) \+ var\(--nav-height\) \+ 10px\);height:40px\}/);
   assert.match(css,/\.shift-actions \.shift-btn\.round-primary\{position:absolute;inset-inline:0;bottom:0;margin-inline:auto\}/);
   assert.match(css,/\.shift-actions \.shift-btn:not\(\.round-primary\)\{position:absolute;[^}]*border-radius:999px/);
   assert.match(app,/startBreakBtn','',ICONS\.coffee\+'הפסקה'/);

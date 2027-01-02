@@ -16,20 +16,20 @@ assert.equal(await page.locator('.bottom-nav [data-tab]').count(),3);const cardS
 const clockRect=async id=>page.locator(id).evaluate(el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]});
 const idleRect=await clockRect('#clockInBtn');
 const navTop=await page.locator('.bottom-nav').evaluate(el=>el.getBoundingClientRect().top);
-assert.ok(idleRect[1]+idleRect[3]<=navTop-8,'round button is whole, fully above the nav pill, not cut by it');
+assert.ok(idleRect[1]<navTop&&idleRect[1]+idleRect[3]>navTop+20,'round button is part of the nav bar, overlapping its top edge, not floating above it');assert.ok(await page.evaluate(()=>{const b=document.getElementById('clockInBtn'),n=document.querySelector('.bottom-nav'),r=b.getBoundingClientRect(),nr=n.getBoundingClientRect();return n.contains(b)&&Math.abs((r.x+r.width/2)-(nr.x+nr.width/2))<=1&&document.elementFromPoint(r.x+r.width/2,r.y+r.height-4)===b||b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height-4))}),'clock button lives in the nav centre slot and its bottom edge is drawn whole, not cut by the pill');
 const jan=await page.evaluate(()=>{const f=AttendancePlanner.forecast({target:120,weekly:[12,0,0,7,0,0,0],overrides:{}},new Date(2027,0,1,12),{},null,new Date(2027,0,2,12),40);return {expected:f.expected,breakdown:f.breakdown.map(b=>[b.weekday,b.hours,b.count])}});
 assert.equal(jan.expected,88,'Sun 12h + Wed 7h in Jan 2027 is 88 expected hours');
 assert.deepEqual(jan.breakdown,[[0,12,5],[3,7,4]]);
 await page.evaluate(()=>{activeSession={date:'2026-11-26',checkIn:'08:00',breaks:[]};render()});
 await page.locator('#clockOutBtn').waitFor();
-const activeRect=await clockRect('#clockOutBtn');console.log('CLOCK_RECTS',idleRect,activeRect);assert.ok(Math.abs(activeRect[0]-idleRect[0])<=1&&Math.abs(activeRect[2]-idleRect[2])<=1&&Math.abs(activeRect[3]-idleRect[3])<=1,'clock-out button same x/size as clock-in: '+JSON.stringify({idleRect,activeRect}));assert.ok(activeRect[1]+activeRect[3]<=navTop-8,'clock-out button whole, fully above nav pill');
+const activeRect=await clockRect('#clockOutBtn');console.log('CLOCK_RECTS',idleRect,activeRect);assert.ok(Math.abs(activeRect[0]-idleRect[0])<=1&&Math.abs(activeRect[2]-idleRect[2])<=1&&Math.abs(activeRect[3]-idleRect[3])<=1,'clock-out button same x/size as clock-in: '+JSON.stringify({idleRect,activeRect}));assert.ok(Math.abs(activeRect[1]-idleRect[1])<=1,'clock-out button same y as clock-in, inside the nav bar');
 const breakRect=await clockRect('#startBreakBtn');
 assert.ok(breakRect[3]<=44&&breakRect[2]<120,'break is a small chip, not a large button');
 assert.ok(breakRect[0]>=idleRect[0]+idleRect[2]||breakRect[0]+breakRect[2]<=idleRect[0]||breakRect[1]+breakRect[3]<=idleRect[1],'break chip does not overlap the round button');
 await page.screenshot({path:path.join(outputDir,'v2-active-shift.png')});
 await page.evaluate(()=>{activeSession.breaks=[{start:'13:00',end:null}];render()});
 await page.locator('#endBreakBtn').waitFor();
-const breakClockRect=await clockRect('#clockOutBtn');console.log('CLOCK_RECT_BREAK',breakClockRect);assert.ok(Math.abs(breakClockRect[0]-idleRect[0])<=1&&breakClockRect[1]+breakClockRect[3]<=navTop-8,'clock-out button whole above nav on break: '+JSON.stringify({idleRect,breakClockRect}));
+const breakClockRect=await clockRect('#clockOutBtn');console.log('CLOCK_RECT_BREAK',breakClockRect);assert.ok(Math.abs(breakClockRect[0]-idleRect[0])<=1&&Math.abs(breakClockRect[1]-idleRect[1])<=1,'clock-out button same place in nav on break: '+JSON.stringify({idleRect,breakClockRect}));
 await page.evaluate(()=>{activeSession=null;render()});
 await page.locator('#clockInBtn').waitFor();
 // Theme changes apply instantly, status-bar colour included, without
@@ -76,7 +76,7 @@ for(const tab of ['today','shifts','insights']){
     return {bottom:innerHeight-r.bottom,clearance:parseFloat(getComputedStyle(scroller).paddingBottom),navTop:r.top,lastBottom:content.getBoundingClientRect().bottom,tab:nav.dataset.active};
   });
   assert.equal(geometry.bottom,38,'pill floats above the safe area (34px inset + 4px)');
-  assert.equal(geometry.clearance,tab==='today'?222:114,'scrollable clearance includes pill, float offset and round clock button on today');
+  assert.equal(geometry.clearance,tab==='today'?158:114,'scrollable clearance includes pill, float offset and round clock button on today');
   assert.ok(geometry.lastBottom<=geometry.navTop-10,'last content scrolls above the bar');
   assert.equal(geometry.tab,tab);
 }
