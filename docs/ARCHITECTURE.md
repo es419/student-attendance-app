@@ -80,7 +80,7 @@ viewport.js → app.js → polish.js
   `entryEntrySnapshot`, `historyBusy`, `reportBusy`, `entrySaving`,
   `settingsDirty`, `payslipDirty`, `payslipDraft`, `savePending`,
   `lastSaveState`, `lastSavedAt`.
-- מצב מתכנן: `plannerOpen`, `plannerSaving` (הוצהר בעבר ב־`planner-ui.js`).
+- מצב מתכנן: `plannerOpen` (הוצהר בעבר ב־`planner-ui.js`).
 
 `state.js` מכיל הצהרות בלבד — בלי DOM, רשת, אחסון או לוגיקה — עם אותם
 ערכי ברירת מחדל כמו קודם. הצהרה כפולה של שם מ־`state.js` בקובץ אחר היא

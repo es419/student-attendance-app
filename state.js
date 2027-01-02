@@ -51,4 +51,3 @@ let lastSavedAt = null;
 
 // Work-plan planner state (previously declared in planner-ui.js).
 let plannerOpen = false;
-let plannerSaving = false;

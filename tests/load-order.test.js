@@ -47,7 +47,7 @@ const SHARED_STATE = [
   'entryEntrySnapshot', 'historyBusy', 'reportBusy', 'entrySaving',
   'settingsDirty', 'payslipDirty', 'payslipDraft',
   'savePending', 'lastSaveState', 'lastSavedAt',
-  'plannerOpen', 'plannerSaving'
+  'plannerOpen'
 ];
 
 test('shared state is declared once, in state.js only', () => {

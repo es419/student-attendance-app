@@ -1,5 +1,5 @@
 // Planning never writes attendance entries or changes pay calculations.
-// plannerOpen / plannerSaving are declared in state.js (shared with app.js).
+// plannerOpen is declared in state.js (shared with app.js).
 const PLAN_DAYS = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
 function buildPlanner(){
   const p=AttendancePlanner.normalize(settings.workPlan), today=todayStr();
@@ -36,12 +36,12 @@ function wirePlanner(){
     for(const input of form.querySelectorAll('[data-plan-date]')){ if(input.value==='') delete draft.overrides[input.dataset.planDate]; else draft.overrides[input.dataset.planDate]=Number(input.value)||0; }
     const monthSettings=AttendanceCalc.settingsForMonth(monthData, settings);
     const exp=expectedFromPlan(draft, computeMonth(), monthSettings);
-    box.textContent=`צפי מעודכן: ${fmtHours(exp.hours)} שעות החודש (בפועל ${fmtHours(exp.actual)} + מהיום ${fmtHours(exp.remaining)}) · שכר נטו צפוי ${fmtMoney(exp.net)}`;
+    box.textContent=`צפי מעודכן: ${fmtHours(exp.hours)} שעות החודש (בפועל ${fmtHours(exp.actual)} + מהיום ${fmtHours(exp.remaining)}${exp.breakdown ? ` · ${exp.breakdown}` : ''}) · שכר נטו צפוי ${fmtMoney(exp.net)}`;
   };
   form.addEventListener('input',updateExpectedPreview);
   updateExpectedPreview();
   if(!details || !form) return;
-  details.addEventListener('toggle',()=>{if(!details.isConnected) return; plannerOpen=details.open; if(!plannerOpen && !plannerSaving) flushPendingRender();});
+  details.addEventListener('toggle',()=>{if(!details.isConnected) return; plannerOpen=details.open; if(!plannerOpen) flushPendingRender();});
   $('#planCancel').addEventListener('click',()=>{plannerOpen=false;renderPlannerSettings();flushPendingRender();});
   form.addEventListener('input',ev=>{
     if(ev.target.dataset.planDay!==undefined){
