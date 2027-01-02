@@ -106,5 +106,9 @@ test('today home: status first, month summary row, recent shifts, detail collaps
   assert.match(css,/\.today-status-card \.shift-timer\{[^}]*clamp\(44px/);
   assert.ok(css.lastIndexOf('min-height: 72px')>css.indexOf('.salary-hero-card'));
   assert.match(css,/\.shift-widget\.idle>\.shift-btn,main\.today-active \.shift-actions\{position:fixed;[^}]*bottom:calc\(var\(--viewport-bottom\) \+ var\(--nav-clearance\)/);
-  assert.match(css,/\.today-body\{padding-bottom:calc\(var\(--nav-clearance\)[^}]*88px/);
+  assert.match(css,/\.today-body\{padding-bottom:calc\(var\(--nav-clearance\)[^}]*148px/);
+  assert.match(app,/round-primary','כניסה'/);assert.match(app,/round-primary','יציאה'/);
+  assert.match(css,/\.shift-btn\.round-primary\{[^}]*width:112px;height:112px;[^}]*border-radius:50%/);
+  assert.match(css,/\.lp-ring-progress\{[^}]*stroke-dasharray:301\.6/);
+  assert.match(app,/aria-label=.*החזיקו לחיצה כדי לאשר/);
 });

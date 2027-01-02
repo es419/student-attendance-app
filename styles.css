@@ -4079,3 +4079,20 @@ main.today-active .today-body{padding-bottom:calc(var(--nav-clearance) + var(--b
 main.today-active .shift-widget.idle>.shift-btn,main.today-active .shift-actions{position:fixed;inset-inline:var(--gutter);bottom:calc(var(--viewport-bottom) + var(--nav-clearance) + 10px);z-index:25;width:auto;max-width:524px;margin-inline:auto}
 main.today-active .shift-actions .shift-btn{box-shadow:0 12px 28px rgba(110,140,166,.35)}
 @media (max-height:640px){main.today-active .tab-panel[data-panel="today"]{padding-bottom:calc(var(--nav-clearance) + var(--banner-room) + 88px)}}
+
+/* Today home v5: big round clock in/out in the thumb zone. The word sits
+   in the centre; holding fills a ring around the button, releasing early
+   cancels — same long-press guard against accidental taps as before. */
+main.today-active .today-body{padding-bottom:calc(var(--nav-clearance) + var(--banner-room) + 148px);scroll-padding-bottom:calc(var(--nav-clearance) + var(--banner-room) + 148px)}
+main.today-active .shift-actions{justify-content:center;align-items:center}
+main.today-active .shift-btn.round-primary{flex:none;width:112px;height:112px;min-height:112px;padding:0;border-radius:50%;font-size:22px;font-weight:var(--weight-heavy);overflow:visible;background:linear-gradient(155deg,#a9c2d6,#6e8ca6);color:#101a23;box-shadow:0 16px 34px rgba(110,140,166,.42)}
+main.today-active .shift-widget.idle>.shift-btn.round-primary{width:112px;margin-inline:auto}
+main.today-active .shift-actions .shift-btn:not(.round-primary){flex:0 1 150px;min-height:56px;font-size:15px}
+.lp-ring{display:none}
+.shift-btn.round-primary .lp-ring{display:block;position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);transform:rotate(-90deg);pointer-events:none}
+.shift-btn.round-primary .lp-ring circle{fill:none;stroke-width:4}
+.shift-btn.round-primary .lp-ring-track{stroke:color-mix(in srgb,var(--brass) 22%,transparent)}
+.shift-btn.round-primary .lp-ring-progress{stroke:#33536e;stroke-linecap:round;stroke-dasharray:301.6;stroke-dashoffset:301.6}
+.shift-btn.round-primary .lp-fill{display:none}
+.shift-btn.round-primary:focus-visible{outline:3px solid var(--accent-text);outline-offset:6px}
+@media (max-height:640px){main.today-active .tab-panel[data-panel="today"]{padding-bottom:calc(var(--nav-clearance) + var(--banner-room) + 148px)}}

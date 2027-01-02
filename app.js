@@ -961,8 +961,9 @@ function openStaleSessionEditor(){
   openEntryEditor(null, { date: activeSession.date, in: activeSession.checkIn, out: '', brk: closedBreaks, resolvesSession: true });
 }
 
-function lpButton(id, extraClass, label){
-  return `<button id="${id}" class="shift-btn lp ${extraClass||''}" type="button">
+function lpButton(id, extraClass, label, ariaLabel){
+  return `<button id="${id}" class="shift-btn lp ${extraClass||''}" type="button"${ariaLabel ? ` aria-label="${ariaLabel}"` : ''}>
+    <svg class="lp-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="lp-ring-track" cx="50" cy="50" r="48"/><circle class="lp-ring-progress" cx="50" cy="50" r="48"/></svg>
     <span class="lp-fill"></span><span class="lp-label">${label}</span>
   </button>`;
 }
@@ -971,7 +972,7 @@ function buildShiftWidget(){
   if(!activeSession){
     return `
       <section class="shift-widget idle">
-        ${lpButton('clockInBtn','',ICONS.login+'כניסה עכשיו')}
+        ${lpButton('clockInBtn','round-primary','כניסה','כניסה עכשיו — החזיקו לחיצה כדי לאשר')}
         <button type="button" id="earlierEntryToggle" class="earlier-link" aria-expanded="${!!earlierEntryDraft}" aria-controls="earlierEntryForm">הגעתי קודם</button>
         <form id="earlierEntryForm" class="earlier-entry" ${earlierEntryDraft ? '' : 'hidden'}>
           <label for="earlierEntryTime">היום בשעה</label>
@@ -1003,7 +1004,7 @@ function buildShiftWidget(){
         <p id="departureHint" class="departure-hint" aria-live="off">${departureHint()}</p>
         <div class="shift-actions">
           ${lpButton('endBreakBtn','',ICONS.play+'חזרה מהפסקה')}
-          ${lpButton('clockOutBtn','secondary',ICONS.logout+'סיום משמרת')}
+          ${lpButton('clockOutBtn','round-primary','יציאה','סיום משמרת — החזיקו לחיצה כדי לאשר')}
         </div>
         <p class="lp-hint">החזיקו לחיצה כדי לאשר</p>
       </section>`;
@@ -1015,7 +1016,7 @@ function buildShiftWidget(){
       <p id="departureHint" class="departure-hint" aria-live="off">${departureHint()}</p>
       <div class="shift-actions">
         ${lpButton('startBreakBtn','',ICONS.coffee+'יציאה להפסקה')}
-        ${lpButton('clockOutBtn','secondary',ICONS.logout+'סיום משמרת')}
+        ${lpButton('clockOutBtn','round-primary','יציאה','סיום משמרת — החזיקו לחיצה כדי לאשר')}
       </div>
       <p class="lp-hint">החזיקו לחיצה כדי לאשר</p>
     </section>`;
@@ -1817,6 +1818,8 @@ function wireShiftWidget(){
 function attachLongPress(el, callback, duration=650){
   let timer = null;
   const fill = el.querySelector('.lp-fill');
+  const ring = el.querySelector('.lp-ring-progress');
+  const RING_LEN = 301.6;
 
   function start(ev){
     if(el.disabled || shiftActionBusy || (ev.button !== undefined && ev.button !== 0)) return;
@@ -1831,6 +1834,13 @@ function attachLongPress(el, callback, duration=650){
       fill.style.transition = `width ${duration}ms linear`;
       fill.style.width = '100%';
     }
+    if(ring){
+      ring.style.transition = 'none';
+      ring.style.strokeDashoffset = RING_LEN;
+      void ring.getBoundingClientRect();
+      ring.style.transition = `stroke-dashoffset ${duration}ms linear`;
+      ring.style.strokeDashoffset = '0';
+    }
     timer = setTimeout(() => {
       el.classList.remove('pressing');
       if(navigator.vibrate) navigator.vibrate(12);
@@ -1844,6 +1854,10 @@ function attachLongPress(el, callback, duration=650){
     if(fill){
       fill.style.transition = 'width .15s ease-out';
       fill.style.width = '0%';
+    }
+    if(ring){
+      ring.style.transition = 'stroke-dashoffset .15s ease-out';
+      ring.style.strokeDashoffset = RING_LEN;
     }
   }
 
