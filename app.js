@@ -2364,8 +2364,11 @@ document.querySelectorAll('.progress-style-btn').forEach(btn => {
   btn.addEventListener('click', async () => {
     if(settingsSaving) return;
     settingsSaving = true;
+    const previousStyle = settings.progressStyle || 'straight';
+    // Reflect on the home bar immediately, before the server round-trip.
+    document.documentElement.setAttribute('data-progress', btn.dataset.progressStyle);
     try{ await saveSettingsToStorage({ progressStyle: btn.dataset.progressStyle }); updateThemeButtonsUI(); }
-    catch(e){ console.error('progress style save failed', e); showToast('הסגנון לא נשמר. בדוק חיבור ונסה שוב.'); }
+    catch(e){ document.documentElement.setAttribute('data-progress', previousStyle); console.error('progress style save failed', e); showToast('הסגנון לא נשמר. בדוק חיבור ונסה שוב.'); }
     finally{ settingsSaving = false; }
   });
 });

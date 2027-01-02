@@ -4149,3 +4149,12 @@ main.today-active .shift-actions .shift-btn.round-primary{width:96px;height:96px
 .earlier-popover[hidden]{display:none}
 main.today-active .planned-hint{margin:2px 2px 12px;font-size:13.5px;color:var(--ink-faint);text-align:center}
 @media (max-width:380px){.earlier-chip{inset-inline-start:10px;font-size:12px;padding:6px 9px}}
+
+
+/* Progress styles must read on the empty track too (0 hours = 0% fill),
+   otherwise changing the style in settings looks like nothing happened. */
+html[data-progress="wavy"] .punch-strip{background:transparent;border-bottom:4px solid color-mix(in srgb,var(--teal) 30%,transparent);border-radius:50%}
+html[data-progress="segmented"] .punch-strip{background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--teal) 28%,transparent) 0 14px,transparent 14px 18px)}
+html[data-progress="dots"] .punch-strip{background:radial-gradient(circle at 6px 50%,color-mix(in srgb,var(--teal) 35%,transparent) 5px,transparent 6px);background-size:16px 12px;background-repeat:repeat-x}
+html[data-progress="gradient"] .punch-strip{background:linear-gradient(90deg,color-mix(in srgb,var(--teal) 25%,transparent),color-mix(in srgb,#6e8ca6 35%,transparent))}
+html[data-progress="straight"] .punch-strip{background:var(--surface-2)}
