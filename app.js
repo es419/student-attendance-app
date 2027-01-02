@@ -1292,6 +1292,16 @@ function restoreTabScroll(tab = activeTab){
   if(el) el.scrollTop = tabScroll[tab] || 0;
 }
 
+function recentShiftsHTML(calc){
+  const dates=Object.keys(monthData.days||{}).sort().reverse().slice(0,3);
+  if(!dates.length) return '<p class="recent-empty">עוד אין משמרות החודש</p>';
+  return dates.map(date=>{
+    const e=monthData.days[date], h=calc.perDay[date]||{total:0,pay:0};
+    const weekday=new Date(date+'T00:00:00').toLocaleDateString('he-IL',{weekday:'short'}).replace('יום ','');
+    const when=e.type==='sick'?`מחלה · ${fmtHours(h.total)} שעות`:`${e.in}–${e.out} · ${fmtHours(h.total)} שעות`;
+    return `<div class="recent-row"><div><strong>${weekday} · ${date.slice(8,10)}.${date.slice(5,7)}</strong><span>${when}</span></div><span class="mono">${fmtMoney(h.pay)}</span></div>`;
+  }).join('');
+}
 function render(){
   transitionNext = false;
   renderNow();
@@ -1316,28 +1326,22 @@ function renderNow(){
   main.innerHTML = `
     <div class="tab-panel" data-panel="today" ${activeTab!=='today' ? 'hidden' : ''}>
     <div class="today-body scroll-area">
-    <section class="ledger-card salary-hero-card">
-      <div class="net-hero">
-        <span class="net-hero-label">נטו משוער · ${HE_MONTHS[currentDate.getMonth()]} ${currentDate.getFullYear()}</span>
-        <span class="net-hero-value mono" id="netHero" data-value="${Math.round(calc.net)}">${fmtMoney(calc.net)}</span>
-        <span class="net-hero-sub">ברוטו ${fmtMoney(calc.gross)} · ${fmtHours(calc.rawTotal)} שעות</span>
+    <section class="today-status-card">
+      <div class="today-status-head"><span>היום</span><span>${new Date().toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'})}</span></div>
+      ${buildShiftWidget()}
+    </section>
+    <section class="month-summary-card" aria-label="סיכום החודש">
+      <div class="month-summary-head"><h2>${HE_MONTHS[currentDate.getMonth()]} ${currentDate.getFullYear()}</h2><span>${calc.capExceeded?'חריגה מהתקרה':`נותרו ${fmtHours(Math.max(0, monthSettings.monthlyCap - calc.rawTotal))} ש׳ לתקרה`}</span></div>
+      <div class="month-summary-row">
+        <div><span>שעות</span><strong class="mono">${fmtHours(calc.rawTotal)}</strong></div>
+        <div><span>ברוטו</span><strong class="mono">${fmtMoney(calc.gross)}</strong></div>
+        <div><span>נטו משוער</span><strong class="mono" id="netHero" data-value="${Math.round(calc.net)}">${fmtMoney(calc.net)}</strong></div>
       </div>
-      <div class="cap-label">
-        <span>0</span>
-        <span class="cap-remaining">${calc.capExceeded ? 'חריגה מהתקרה' : `נותרו ${fmtHours(Math.max(0, monthSettings.monthlyCap - calc.rawTotal))} ש׳`}</span>
-        <span><bdi>${fmtHours(calc.rawTotal)}</bdi> מתוך ${monthSettings.monthlyCap} שעות</span>
-      </div>
-      <div class="punch-strip">
-        <div class="punch-fill${animateNext ? ' grow' : ''}">
-          <span style="width:${Math.max(0,capPct-overPct)}%;background:var(--teal)"></span>
-          <span style="width:${overPct}%;background:var(--rust)"></span>
-        </div>
-        <div class="punch-holes"></div>
-      </div>
-
+      <div class="punch-strip"><div class="punch-fill${animateNext ? ' grow' : ''}"><span style="width:${Math.max(0,capPct-overPct)}%;background:var(--teal)"></span><span style="width:${overPct}%;background:var(--rust)"></span></div><div class="punch-holes"></div></div>
+      <div class="cap-label"><span>0</span><span><bdi>${fmtHours(calc.rawTotal)}</bdi> מתוך ${monthSettings.monthlyCap} שעות</span></div>
       ${calc.capExceeded ? `<div class="cap-warning">חרגת מ-${monthSettings.monthlyCap} שעות החודש — כ-${fmtHours(calc.unpaid)} שעות לא ישולמו לפי החוזה.</div>` : ''}
     </section>
-    ${buildShiftWidget()}
+    <section class="recent-card"><h2>משמרות אחרונות</h2>${recentShiftsHTML(calc)}</section>
     <details class="today-details">
       <summary>פרטי החודש</summary>
       <div class="ledger-grid">
