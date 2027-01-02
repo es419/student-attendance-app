@@ -96,12 +96,13 @@ test('app is named נוכחות (no plus) with the PNG icon wired everywhere',()
   assert.match(sw,/'\.\/icon-512\.png'/);assert.doesNotMatch(sw,/icon\.svg/);assert.doesNotMatch(sw,/נוכחות\+/);
 });
 
-test('today home: salary hero first, clock action next, month detail collapsed',()=>{
+test('today home: status first, month summary row, recent shifts, detail collapsed',()=>{
   const app=fs.readFileSync(require.resolve('../app.js'),'utf8');
-  const hero=app.indexOf('salary-hero-card'),shift=app.indexOf('${buildShiftWidget()}',hero),details=app.indexOf('class="today-details"',hero);
-  assert.ok(hero>0&&shift>hero&&details>shift);
-  assert.match(app,/class="today-details">\s*<summary>פרטי החודש<\/summary>/);
   const css=fs.readFileSync(require.resolve('../styles.css'),'utf8');
-  assert.match(css,/\.salary-hero-card \.net-hero-value \{[^}]*clamp\(46px/);
+  const status=app.indexOf('today-status-card'),summary=app.indexOf('month-summary-card',status),recent=app.indexOf('recent-card',summary),details=app.indexOf('class="today-details"',recent);
+  assert.ok(status>0&&summary>status&&recent>summary&&details>recent);
+  assert.match(app,/class="today-details">\s*<summary>פרטי החודש<\/summary>/);
+  assert.match(app,/recentShiftsHTML\(calc\)/);
+  assert.match(css,/\.today-status-card \.shift-timer\{[^}]*clamp\(44px/);
   assert.ok(css.lastIndexOf('min-height: 72px')>css.indexOf('.salary-hero-card'));
 });
