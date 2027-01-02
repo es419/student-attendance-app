@@ -88,8 +88,8 @@ test('app is named נוכחות (no plus) with the PNG icon wired everywhere',()
   assert.ok(manifest.icons.some(i=>i.src==='icon-512.png'&&i.purpose==='maskable'));
   const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
   assert.match(html,/<title>נוכחות<\/title>/);
-  assert.match(html,/rel="icon" type="image\/svg\+xml" href="icon\.svg"/);
-  assert.match(html,/property="og:image" content="icon\.svg"/);
+  assert.match(html,/rel="icon" type="image\/png" sizes="512x512" href="icon-512\.png"/);
+  assert.match(html,/property="og:image" content="icon-512\.png"/);
   assert.doesNotMatch(html,/נוכחות\+/);
   assert.doesNotMatch(html,/icon\.svg/);
   const sw=fs.readFileSync(require.resolve('../sw.js'),'utf8');
