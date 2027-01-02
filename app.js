@@ -974,16 +974,14 @@ function lpButton(id, extraClass, label, ariaLabel){
 function buildShiftWidget(){
   if(!activeSession){
     return `
-      <section class="shift-widget idle">
+      <section class="shift-widget idle shift-dock" aria-label="כניסה למשמרת">
+        <button type="button" id="earlierEntryToggle" class="earlier-chip" aria-expanded="${!!earlierEntryDraft}" aria-controls="earlierEntryForm">הגעתי קודם</button>
         ${lpButton('clockInBtn','round-primary','כניסה','כניסה עכשיו — החזיקו לחיצה כדי לאשר')}
-        <button type="button" id="earlierEntryToggle" class="earlier-link" aria-expanded="${!!earlierEntryDraft}" aria-controls="earlierEntryForm">הגעתי קודם</button>
-        <form id="earlierEntryForm" class="earlier-entry" ${earlierEntryDraft ? '' : 'hidden'}>
+        <form id="earlierEntryForm" class="earlier-entry earlier-popover" ${earlierEntryDraft ? '' : 'hidden'}>
           <label for="earlierEntryTime">היום בשעה</label>
           <input type="time" id="earlierEntryTime" required value="${earlierEntryDraft?.time || ''}">
           <button type="submit">אישור</button><button type="button" id="earlierEntryCancel">ביטול</button>
         </form>
-        ${plannedTodayHint()}
-        <p class="lp-hint">החזיקו לחיצה כדי לאשר</p>
       </section>`;
   }
   if(AttendanceCalc.isStaleSession(activeSession, Date.now())){
@@ -1353,10 +1351,10 @@ function renderNow(){
   main.innerHTML = `
     <div class="tab-panel" data-panel="today" ${activeTab!=='today' ? 'hidden' : ''}>
     <div class="today-body scroll-area">
-    <section class="today-status-card">
+    ${activeSession ? `<section class="today-status-card">
       <div class="today-status-head"><span>היום</span><span>${new Date().toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'})}</span></div>
       ${buildShiftWidget()}
-    </section>
+    </section>` : `${plannedTodayHint()}${buildShiftWidget()}`}
     <section class="month-summary-card" aria-label="סיכום החודש">
       <div class="month-summary-head"><h2>${HE_MONTHS[currentDate.getMonth()]} ${currentDate.getFullYear()}</h2><span>${calc.capExceeded?'חריגה מהתקרה':`נותרו ${fmtHours(Math.max(0, monthSettings.monthlyCap - calc.rawTotal))} ש׳ לתקרה`}</span></div>
       <div class="month-summary-row">
@@ -1798,6 +1796,9 @@ function renderShiftWidget(){
   tpl.innerHTML = buildShiftWidget().trim();
   const next = tpl.content.firstElementChild;
   if(!old || !next || document.getElementById('appRoot').hidden){ render(); return; }
+  // Idle has no top card; an open shift opens it (and closing removes it),
+  // so crossing that boundary needs a full render, not a widget swap.
+  if(old.classList.contains('idle') !== next.classList.contains('idle')){ render(); return; }
   next.classList.add('swap');
   old.replaceWith(next);
   wireShiftWidget();
