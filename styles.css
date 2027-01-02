@@ -4036,7 +4036,7 @@ main.today-active .shift-widget.idle .shift-btn {
 /* Today home v2: status first (Jibble/Clockify/משמרון pattern, adapted) */
 .today-status-card{padding:18px;margin-bottom:var(--card-gap);border:1px solid color-mix(in srgb,#6e8ca6 42%,transparent);border-radius:var(--card-radius);background:radial-gradient(120% 140% at 85% -20%,rgba(169,194,214,.28),transparent 55%),linear-gradient(160deg,#24344a,#141f2c 68%);color:#eef3f7;box-shadow:0 16px 36px rgba(15,22,29,.28)}
 .today-status-head{display:flex;justify-content:space-between;gap:12px;margin-bottom:14px;color:#b7cfe2;font-size:var(--text-small);font-weight:var(--weight-semibold)}
-.today-status-card .shift-widget{padding:0;background:transparent;border:0;box-shadow:none;color:#eef3f7}
+.today-status-card .shift-widget{padding:0;margin-bottom:0;border-radius:20px;background:transparent;border:0;box-shadow:none;color:#eef3f7}
 .today-status-card .shift-status{font-size:var(--text-body-lg);font-weight:var(--weight-semibold)}
 .today-status-card .shift-timer{font-size:clamp(44px,13vw,58px);font-weight:var(--weight-heavy);line-height:1.05;letter-spacing:-1px;color:#fff}
 .today-status-card .departure-hint,.today-status-card .lp-hint,.today-status-card .planned-hint{color:#c3d2de}
