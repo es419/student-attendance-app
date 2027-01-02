@@ -4139,7 +4139,7 @@ html[data-progress="straight"] .punch-strip{height:7px}
    no top rectangle while idle. Earlier-entry is a small chip beside the
    button, opening a popover. The status card only exists during a shift. */
 main.today-active .today-body{padding-bottom:calc(var(--nav-clearance) + var(--banner-room) + 84px);scroll-padding-bottom:calc(var(--nav-clearance) + var(--banner-room) + 84px)}
-main.today-active .shift-dock{position:fixed;inset-inline:0;bottom:calc(var(--viewport-bottom) + var(--nav-float-bottom) - 34px);z-index:35;display:flex;justify-content:center;align-items:flex-end;pointer-events:none;padding:0;border:0;background:transparent;box-shadow:none}
+main.today-active .shift-dock{position:fixed;inset-inline:0;bottom:calc(var(--viewport-bottom) + var(--nav-float-bottom) - 34px);z-index:35;display:flex;justify-content:center;align-items:flex-end;pointer-events:none;padding:0;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none}
 main.today-active .shift-dock>*{pointer-events:auto}
 main.today-active .shift-widget.idle>.shift-btn.round-primary{width:96px;height:96px;min-height:96px;font-size:20px;border:6px solid var(--bg);box-shadow:0 14px 30px rgba(110,140,166,.45)}
 main.today-active .shift-actions{bottom:calc(var(--viewport-bottom) + var(--nav-float-bottom) - 34px);z-index:35}
