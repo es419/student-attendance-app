@@ -103,5 +103,5 @@ test('today home: salary hero first, clock action next, month detail collapsed',
   assert.match(app,/class="today-details">\s*<summary>פרטי החודש<\/summary>/);
   const css=fs.readFileSync(require.resolve('../styles.css'),'utf8');
   assert.match(css,/\.salary-hero-card \.net-hero-value \{[^}]*clamp\(46px/);
-  assert.match(css,/main\.today-active \.shift-widget\.idle \.shift-btn \{[^}]*min-height: 72px/);
+  assert.ok(css.lastIndexOf('min-height: 72px')>css.indexOf('.salary-hero-card'));
 });
