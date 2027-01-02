@@ -110,6 +110,11 @@ test('today home: status first, month summary row, recent shifts, detail collaps
   assert.match(app,/round-primary','כניסה'/);assert.match(app,/round-primary','יציאה'/);
   assert.match(css,/\.shift-btn\.round-primary\{[^}]*width:112px;height:112px;[^}]*border-radius:50%/);
   assert.match(css,/\.lp-ring-progress\{[^}]*stroke-dasharray:301\.6/);
+  // Active/on-break dock: round button centred exactly like idle, break is a chip.
+  assert.match(css,/\.shift-widget:is\(\.active,\.on-break\) \.shift-actions\{inset-inline:0;[^}]*height:96px/);
+  assert.match(css,/\.shift-actions \.shift-btn\.round-primary\{position:absolute;inset-inline:0;bottom:0;margin-inline:auto\}/);
+  assert.match(css,/\.shift-actions \.shift-btn:not\(\.round-primary\)\{position:absolute;[^}]*border-radius:999px/);
+  assert.match(app,/startBreakBtn','',ICONS\.coffee\+'הפסקה'/);
   assert.match(app,/כניסה עכשיו — החזיקו לחיצה כדי לאשר/);assert.match(app,/aria-label=/);
   const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
   for(const style of ['straight','wavy','segmented','dots','gradient']){assert.match(html,new RegExp('data-progress-style="'+style+'"'));assert.match(css,new RegExp('data-progress="'+style+'"|data-style="'+style+'"'))}

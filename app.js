@@ -1004,7 +1004,7 @@ function buildShiftWidget(){
         <div class="shift-status">${ICONS.coffee}בהפסקה מהשעה ${b.start}</div>
         <p id="departureHint" class="departure-hint" aria-live="off">${departureHint()}</p>
         <div class="shift-actions">
-          ${lpButton('endBreakBtn','',ICONS.play+'חזרה מהפסקה')}
+          ${lpButton('endBreakBtn','',ICONS.play+'חזרה','חזרה מהפסקה — החזיקו לחיצה כדי לאשר')}
           ${lpButton('clockOutBtn','round-primary','יציאה','סיום משמרת — החזיקו לחיצה כדי לאשר')}
         </div>
         <p class="lp-hint">החזיקו לחיצה כדי לאשר</p>
@@ -1016,7 +1016,7 @@ function buildShiftWidget(){
       <div id="shiftElapsed" class="shift-timer mono"></div>
       <p id="departureHint" class="departure-hint" aria-live="off">${departureHint()}</p>
       <div class="shift-actions">
-        ${lpButton('startBreakBtn','',ICONS.coffee+'יציאה להפסקה')}
+        ${lpButton('startBreakBtn','',ICONS.coffee+'הפסקה','יציאה להפסקה — החזיקו לחיצה כדי לאשר')}
         ${lpButton('clockOutBtn','round-primary','יציאה','סיום משמרת — החזיקו לחיצה כדי לאשר')}
       </div>
       <p class="lp-hint">החזיקו לחיצה כדי לאשר</p>
