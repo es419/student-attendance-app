@@ -648,7 +648,7 @@ async function disconnectTelegram(){
 }
 
 const HEADER_ICON_MAP = {
-  bronze: 'icon.svg',
+  bronze: 'icon-192.png',
   copper: 'icon-header-copper.png',
   teal: 'icon-header-teal.png'
 };
@@ -663,7 +663,7 @@ function applyTheme(){
   document.documentElement.setAttribute('data-accent', accent);
 
   const metaTheme = document.getElementById('themeColorMeta');
-  if(metaTheme) metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#121110' : '#f6f4f0');
+  if(metaTheme) metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#0f161d' : '#eef2f5');
 
   try{
     localStorage.setItem('nc_theme_cache', JSON.stringify({ themeMode: settings.themeMode, accentColor: settings.accentColor }));
