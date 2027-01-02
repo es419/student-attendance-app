@@ -118,7 +118,7 @@ test('today home: status first, month summary row, recent shifts, detail collaps
   assert.match(app,/כניסה עכשיו — החזיקו לחיצה כדי לאשר/);assert.match(app,/aria-label=/);
   const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
   for(const style of ['straight','wavy','segmented','dots','gradient']){assert.match(html,new RegExp('data-progress-style="'+style+'"'));assert.match(css,new RegExp('data-progress="'+style+'"|data-style="'+style+'"'))}
-  assert.match(app,/progressStyle: 'straight'/);assert.match(app,/saveSettingsToStorage\(\{ progressStyle:/);
+  assert.match(app,/progressStyle: 'straight'/);assert.match(app,/applySettingsOptimistically\(\{ progressStyle:/);
   // Settings apply optimistically; theme-color/color-scheme track the theme.
   assert.match(app,/function queueSettingsSave/);assert.match(app,/function applySettingsOptimistically/);
   assert.match(app,/applySettingsOptimistically\(\{ themeMode:/);
