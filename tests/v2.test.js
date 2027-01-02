@@ -81,18 +81,17 @@ test('partial release download is rejected and its incomplete cache is removed',
   vm.runInContext(fs.readFileSync(require.resolve('../sw.js'),'utf8'),c);let pending;handlers.install({waitUntil:p=>pending=p});await assert.rejects(pending,/Incomplete/);assert.equal(deleted,true);
 });
 
-test('app is named נוכחות (no plus) with the SVG icon wired everywhere',()=>{
+test('app is named נוכחות (no plus) with the PNG icon wired everywhere',()=>{
   const manifest=require('../manifest.json');
   assert.equal(manifest.name,'נוכחות');assert.equal(manifest.short_name,'נוכחות');
-  assert.ok(manifest.icons.some(i=>i.src==='icon.svg'&&i.type==='image/svg+xml'&&i.purpose==='any'));
-  assert.ok(manifest.icons.some(i=>i.src==='icon.svg'&&i.purpose==='maskable'));
+  assert.ok(manifest.icons.some(i=>i.src==='icon-512.png'&&i.type==='image/png'&&i.purpose==='any'));
+  assert.ok(manifest.icons.some(i=>i.src==='icon-512.png'&&i.purpose==='maskable'));
   const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
   assert.match(html,/<title>נוכחות<\/title>/);
   assert.match(html,/rel="icon" type="image\/svg\+xml" href="icon\.svg"/);
   assert.match(html,/property="og:image" content="icon\.svg"/);
   assert.doesNotMatch(html,/נוכחות\+/);
-  const svg=fs.readFileSync(require.resolve('../icon.svg'),'utf8');
-  assert.match(svg,/viewBox="0 0 512 512"/);assert.match(svg,/#A67C44/);
+  assert.doesNotMatch(html,/icon\.svg/);
   const sw=fs.readFileSync(require.resolve('../sw.js'),'utf8');
-  assert.match(sw,/'\.\/icon\.svg'/);assert.doesNotMatch(sw,/נוכחות\+/);
+  assert.match(sw,/'\.\/icon-512\.png'/);assert.doesNotMatch(sw,/icon\.svg/);assert.doesNotMatch(sw,/נוכחות\+/);
 });

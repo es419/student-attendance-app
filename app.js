@@ -648,7 +648,7 @@ async function disconnectTelegram(){
 }
 
 const HEADER_ICON_MAP = {
-  bronze: 'icon.svg',
+  bronze: 'icon-192.png',
   copper: 'icon-header-copper.png',
   teal: 'icon-header-teal.png'
 };

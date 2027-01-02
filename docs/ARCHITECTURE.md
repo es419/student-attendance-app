@@ -50,7 +50,7 @@ Supabase ו־Telegram. הוא אינו תוכנית שכתוב: אין כאן fr
 | `release.js` | נוצר אוטומטית מ־`release.json` (`window.AttendanceRelease`, קפוא). לא עורכים ידנית. |
 | `scripts/release.cjs` | מסנכרן מ־`release.json` את `release.js`, `package.json`, `package-lock.json`, כתובות הנכסים ב־`index.html` ושם המטמון ב־`sw.js`. `--check` נכשל אם משהו לא מסונכרן. |
 | `fonts/` | Heebo מקומי (עברית + לטינית) ורישיון OFL. בלי CDN, זמין offline. |
-| `icon.svg` + `icon-*.png` | אייקון האפליקציה (SVG וקטורי; PNG לגיבוי iOS/התקנה). חלק ממעטפת ה־precache. |
+| `icon-*.png` | אייקון האפליקציה (PNG: 180 ל־iOS, 192/512 להתקנה ולתוך האפליקציה). חלק ממעטפת ה־precache. |
 
 סדר טעינת הסקריפטים ב־`index.html` הוא חוזה, לא פרט קוסמטי:
 
