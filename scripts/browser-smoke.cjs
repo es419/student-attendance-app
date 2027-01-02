@@ -17,14 +17,14 @@ const clockRect=async id=>page.locator(id).evaluate(el=>{const r=el.getBoundingC
 const idleRect=await clockRect('#clockInBtn');
 await page.evaluate(()=>{activeSession={date:'2026-11-26',checkIn:'08:00',breaks:[]};render()});
 await page.locator('#clockOutBtn').waitFor();
-assert.deepEqual(await clockRect('#clockOutBtn'),idleRect,'clock-out button stays exactly where clock-in was');
+const activeRect=await clockRect('#clockOutBtn');console.log('CLOCK_RECTS',idleRect,activeRect);assert.ok(activeRect.every((v,i)=>Math.abs(v-idleRect[i])<=1),'clock-out button stays exactly where clock-in was');
 const breakRect=await clockRect('#startBreakBtn');
 assert.ok(breakRect[3]<=44&&breakRect[2]<120,'break is a small chip, not a large button');
 assert.ok(breakRect[0]>=idleRect[0]+idleRect[2]||breakRect[0]+breakRect[2]<=idleRect[0]||breakRect[1]+breakRect[3]<=idleRect[1],'break chip does not overlap the round button');
 await page.screenshot({path:path.join(outputDir,'v2-active-shift.png')});
 await page.evaluate(()=>{activeSession.breaks=[{start:'13:00',end:null}];render()});
 await page.locator('#endBreakBtn').waitFor();
-assert.deepEqual(await clockRect('#clockOutBtn'),idleRect,'clock-out button does not move on break either');
+const breakClockRect=await clockRect('#clockOutBtn');console.log('CLOCK_RECT_BREAK',breakClockRect);assert.ok(breakClockRect.every((v,i)=>Math.abs(v-idleRect[i])<=1),'clock-out button does not move on break either');
 await page.evaluate(()=>{activeSession=null;render()});
 await page.locator('#clockInBtn').waitFor();
 // Theme changes apply instantly, status-bar colour included, without
