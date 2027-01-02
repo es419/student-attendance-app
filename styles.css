@@ -4096,3 +4096,28 @@ main.today-active .shift-actions .shift-btn:not(.round-primary){flex:0 1 150px;m
 .shift-btn.round-primary .lp-fill{display:none}
 .shift-btn.round-primary:focus-visible{outline:3px solid var(--accent-text);outline-offset:6px}
 @media (max-height:640px){main.today-active .tab-panel[data-panel="today"]{padding-bottom:calc(var(--nav-clearance) + var(--banner-room) + 148px)}}
+
+/* Progress-bar styles (settings > מראה ותצוגה), previewed in the picker. */
+.progress-style-picker{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.progress-style-title{grid-column:1/-1;font-size:13px;color:var(--ink-dim);font-weight:var(--weight-semibold)}
+.progress-style-btn{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;border:1px solid var(--border);border-radius:14px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;text-align:start}
+.progress-style-btn.active{border-color:var(--accent-text);box-shadow:inset 0 0 0 1px var(--accent-text)}
+.progress-style-btn:focus-visible{outline:3px solid var(--accent-text);outline-offset:2px}
+.progress-preview{flex:1;height:12px;border-radius:999px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}
+.progress-preview i{display:block;width:65%;height:100%;background:var(--teal);border-radius:inherit}
+.progress-preview[data-style="wavy"],.progress-preview[data-style="segmented"],.progress-preview[data-style="dots"]{background:transparent;overflow:visible}
+.progress-preview[data-style="wavy"] i{height:12px;border-radius:0;background:transparent;border-bottom:4px solid var(--teal);border-radius:50%}
+.progress-preview[data-style="segmented"] i{background:repeating-linear-gradient(90deg,var(--teal) 0 14px,transparent 14px 18px)}
+.progress-preview[data-style="dots"] i{background:radial-gradient(circle at 6px 50%,var(--teal) 5px,transparent 6px);background-size:16px 12px;background-repeat:repeat-x}
+.progress-preview[data-style="gradient"]{height:14px}
+.progress-preview[data-style="gradient"] i{background:linear-gradient(90deg,var(--teal),#6e8ca6)}
+html[data-progress="wavy"] .punch-strip{height:14px;background:transparent;border:0;overflow:visible}
+html[data-progress="wavy"] .punch-fill{inset:auto 0 0;height:12px;overflow:visible}
+html[data-progress="wavy"] .punch-fill span{background:transparent !important;border-bottom:4px solid var(--teal);border-radius:50%}
+html[data-progress="wavy"] .punch-fill span+span{border-bottom-color:var(--rust)}
+html[data-progress="segmented"] .punch-strip{height:12px;background:transparent;border:0}
+html[data-progress="segmented"] .punch-fill{-webkit-mask-image:repeating-linear-gradient(90deg,#000 0 14px,transparent 14px 18px);mask-image:repeating-linear-gradient(90deg,#000 0 14px,transparent 14px 18px)}
+html[data-progress="dots"] .punch-strip{height:12px;background:transparent;border:0}
+html[data-progress="dots"] .punch-fill{-webkit-mask-image:radial-gradient(circle at 6px 50%,#000 5px,transparent 6px);mask-image:radial-gradient(circle at 6px 50%,#000 5px,transparent 6px);-webkit-mask-size:16px 12px;mask-size:16px 12px;-webkit-mask-repeat:repeat-x;mask-repeat:repeat-x}
+html[data-progress="gradient"] .punch-strip{height:14px}
+html[data-progress="gradient"] .punch-fill span:first-child{background:linear-gradient(90deg,var(--teal),#6e8ca6) !important}

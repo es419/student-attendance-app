@@ -111,4 +111,7 @@ test('today home: status first, month summary row, recent shifts, detail collaps
   assert.match(css,/\.shift-btn\.round-primary\{[^}]*width:112px;height:112px;[^}]*border-radius:50%/);
   assert.match(css,/\.lp-ring-progress\{[^}]*stroke-dasharray:301\.6/);
   assert.match(app,/כניסה עכשיו — החזיקו לחיצה כדי לאשר/);assert.match(app,/aria-label=/);
+  const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
+  for(const style of ['straight','wavy','segmented','dots','gradient']){assert.match(html,new RegExp('data-progress-style="'+style+'"'));assert.match(css,new RegExp('data-progress="'+style+'"|data-style="'+style+'"'))}
+  assert.match(app,/progressStyle: 'straight'/);assert.match(app,/saveSettingsToStorage\(\{ progressStyle:/);
 });

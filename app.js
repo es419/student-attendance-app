@@ -51,6 +51,7 @@ const DEFAULT_SETTINGS = {
   themeMode: 'system',
   accentColor: 'bronze',
   hoursFormat: 'decimal',
+  progressStyle: 'straight',
   deductions: [
     { id: 'pension', name: 'פנסיה', percent: 6 },
     { id: 'keren', name: 'קרן השתלמות', percent: 2.5 },
@@ -477,6 +478,7 @@ function normalizeSettings(saved = null){
   if(!Number.isFinite(Number(merged.sickDayHours)) || Number(merged.sickDayHours) < 0) merged.sickDayHours = 0;
   if(!Array.isArray(merged.deductions)) merged.deductions = deepClone(DEFAULT_SETTINGS.deductions);
   if(!Array.isArray(merged.additions)) merged.additions = deepClone(DEFAULT_SETTINGS.additions);
+  if(!['straight','wavy','segmented','dots','gradient'].includes(merged.progressStyle)) merged.progressStyle = 'straight';
   return merged;
 }
 
@@ -661,6 +663,7 @@ function applyTheme(){
   document.documentElement.setAttribute('data-theme', resolvedTheme);
   const accent = settings.accentColor || 'bronze';
   document.documentElement.setAttribute('data-accent', accent);
+  document.documentElement.setAttribute('data-progress', settings.progressStyle || 'straight');
 
   const metaTheme = document.getElementById('themeColorMeta');
   if(metaTheme) metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#0f161d' : '#eef2f5');
@@ -2262,6 +2265,11 @@ function updateThemeButtonsUI(){
   document.querySelectorAll('.accent-swatch').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.accent === settings.accentColor);
   });
+  document.querySelectorAll('.progress-style-btn').forEach(btn => {
+    const active = btn.dataset.progressStyle === (settings.progressStyle || 'straight');
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
 }
 
 function openSettings(){
@@ -2323,6 +2331,16 @@ document.querySelectorAll('.accent-swatch').forEach(btn => {
     settingsSaving = true;
     try{ await saveSettingsToStorage({ accentColor: btn.dataset.accent }); updateThemeButtonsUI(); }
     catch(e){ console.error('accent save failed', e); showToast('הצבע לא נשמר. בדוק חיבור ונסה שוב.'); }
+    finally{ settingsSaving = false; }
+  });
+});
+
+document.querySelectorAll('.progress-style-btn').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    if(settingsSaving) return;
+    settingsSaving = true;
+    try{ await saveSettingsToStorage({ progressStyle: btn.dataset.progressStyle }); updateThemeButtonsUI(); }
+    catch(e){ console.error('progress style save failed', e); showToast('הסגנון לא נשמר. בדוק חיבור ונסה שוב.'); }
     finally{ settingsSaving = false; }
   });
 });
