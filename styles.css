@@ -80,6 +80,7 @@
  *    15  .ptr -- pull-to-refresh indicator, under the bottom nav
  *    25  .export-menu > div -- export dropdown, under the bottom nav
  *    30  .bottom-nav.tab-bar -- floating tab pill
+ *    35  .shift-dock / .shift-actions -- round clock button in the nav
  *   490  .drawer-overlay -- settings backdrop
  *   500  .settings-drawer -- settings sheet, over its backdrop
  *   600  .entry-editor-overlay -- entry editor sheet and backdrop
