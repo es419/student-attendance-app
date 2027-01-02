@@ -4045,9 +4045,9 @@ main.today-active .shift-widget.idle .shift-btn {
 .month-summary-head h2,.recent-card h2{margin:0;font-size:var(--text-body-lg)}
 .month-summary-head span{color:var(--ink-faint);font-size:var(--text-small)}
 .month-summary-row{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:10px;margin-bottom:14px}
-.month-summary-row>div{padding:12px 10px;border-radius:14px;background:var(--surface-2);text-align:center;min-width:0}
+.month-summary-row>div{padding:12px 6px;border-radius:14px;background:var(--surface-2);text-align:center;min-width:0}
 .month-summary-row span{display:block;color:var(--ink-faint);font-size:var(--text-small);margin-bottom:4px}
-.month-summary-row strong{font-size:clamp(16px,4.6vw,20px);white-space:nowrap}
+.month-summary-row strong{font-size:clamp(14px,4.2vw,19px);white-space:nowrap}
 .recent-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
 .recent-row:first-of-type{border-top:0}
 .recent-row strong,.recent-row div span{display:block}
