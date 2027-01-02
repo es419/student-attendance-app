@@ -1975,20 +1975,25 @@ function wireShiftWidget(){
   const discardStaleBtn = document.getElementById('discardStaleBtn');
   if(resolveStaleBtn) resolveStaleBtn.addEventListener('click', openStaleSessionEditor);
   if(discardStaleBtn) attachLongPress(discardStaleBtn, discardStaleSession);
-  if(inBtn) attachLongPress(inBtn, clockIn, 650, false); // success haptic in clockIn
+  if(inBtn) attachLongPress(inBtn, clockIn, LONG_PRESS_MS, false); // success haptic in clockIn
   if(startBreakBtn) attachLongPress(startBreakBtn, startBreak);
   if(endBreakBtn) attachLongPress(endBreakBtn, endBreak);
-  if(outBtn) attachLongPress(outBtn, clockOut, 650, false); // success haptic in clockOut
+  if(outBtn) attachLongPress(outBtn, clockOut, LONG_PRESS_MS, false); // success haptic in clockOut
 }
 
-function attachLongPress(el, callback, duration=650, completionHaptic=true){
+// Deliberate but not tedious: long enough that a tap or double-tap can
+// never clock in/out, short enough to feel responsive while the ring fills.
+const LONG_PRESS_MS = 900;
+function attachLongPress(el, callback, duration=LONG_PRESS_MS, completionHaptic=true){
   let timer = null;
+  let lastPointerAt = -Infinity;
   const fill = el.querySelector('.lp-fill');
   const ring = el.querySelector('.lp-ring-progress');
   const RING_LEN = 301.6;
 
   function start(ev){
     if(el.disabled || shiftActionBusy || (ev.button !== undefined && ev.button !== 0)) return;
+    lastPointerAt = Date.now();
     cancel();
     // Do not preventDefault a tap on the iOS switch overlay: that would
     // stop the switch toggling and kill the Taptic tick.
@@ -2029,12 +2034,19 @@ function attachLongPress(el, callback, duration=650, completionHaptic=true){
     }
   }
 
+  const endPointer = () => { lastPointerAt = Date.now(); cancel(); };
   el.addEventListener('pointerdown', start);
-  el.addEventListener('pointerup', cancel);
-  el.addEventListener('pointerleave', cancel);
-  el.addEventListener('pointercancel', cancel);
-  // Keyboard and assistive activation have no pointer hold gesture.
-  el.addEventListener('click', ev => { if(ev.detail === 0 && !el.disabled && !shiftActionBusy) callback(); });
+  el.addEventListener('pointerup', endPointer);
+  el.addEventListener('pointerleave', endPointer);
+  el.addEventListener('pointercancel', endPointer);
+  // Keyboard and assistive activation have no pointer hold gesture, so a
+  // click with detail 0 and no recent pointer activity still activates.
+  // A tap/double-tap click always follows pointer events on this element
+  // (and on iOS its detail can also be 0), so it must never activate:
+  // only holding for the full duration does.
+  el.addEventListener('click', ev => {
+    if(ev.detail === 0 && Date.now() - lastPointerAt > 500 && !el.disabled && !shiftActionBusy) callback();
+  });
   el.addEventListener('contextmenu', ev => ev.preventDefault());
 }
 

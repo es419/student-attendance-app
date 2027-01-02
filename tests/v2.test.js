@@ -134,3 +134,23 @@ test('today home: status first, month summary row, recent shifts, detail collaps
   assert.match(css,/html\[data-theme="dark"\]\{color-scheme:dark\}/);
   assert.match(app,/שעות צפויות החודש/);assert.match(app,/שכר נטו צפוי/);assert.match(app,/AttendancePlanner\.forecast/);
 });
+
+test('accessibility: pressed states, labels, alert/status roles, RTL month arrows',()=>{
+  const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
+  const app=fs.readFileSync(require.resolve('../app.js'),'utf8');
+  const css=fs.readFileSync(require.resolve('../styles.css'),'utf8');
+  for(const marker of ['aria-label="ערכת נושא: מערכת" aria-pressed="false"',
+    'aria-label="צבע מבטא: כחול־אפור" aria-pressed="false"','id="authError" class="auth-msg auth-error" role="alert"',
+    'id="setRate" step="0.01" min="0" inputmode="decimal"'])assert.ok(html.includes(marker),marker);
+  // Bronze swatch shows the real blue-gray accent, not the old gold.
+  assert.ok(html.includes('linear-gradient(155deg,#a9c2d6,#6e8ca6)'));
+  assert.ok(!html.includes('#d4ac72'));
+  for(const marker of ['aria-label="תגית: מהבית" aria-pressed="false"','aria-label="תצוגת לוח"',
+    '<p class="insights-empty" role="status">טוען סיכום…</p>',
+    'id="prevMonth" aria-label="חודש קודם">›','id="nextMonth" aria-label="חודש הבא">‹',
+    'הסרת רכיב ניכוי:','הסרת תוספת:','escapeHtml(d.percent)'])assert.ok(app.includes(marker),marker);
+  assert.match(css,/button:focus-visible,\s*summary:focus-visible \{\s*outline: 3px solid var\(--accent-text\);/);
+  assert.match(css,/\.earlier-popover\{[^}]*max-width:calc\(100vw - 24px\);[^}]*flex-wrap:wrap|\.earlier-popover\{[^}]*flex-wrap:wrap;[^}]*max-width:calc\(100vw - 24px\)/);
+  const enhancements=fs.readFileSync(require.resolve('../enhancements.js'),'utf8');
+  assert.ok(enhancements.includes('escapeHtml(monthData.days[d].in)'));
+});
