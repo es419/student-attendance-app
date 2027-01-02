@@ -15,6 +15,7 @@ function buildPlanner(){
     <p class="plan-note">שעות שייספרו לאחר ניכוי הפסקות, עד 16 שעות למשמרת. 0 = לא עובד. חגים וחופשות יש לעדכן ידנית.</p>
     <div class="plan-week">${PLAN_DAYS.map((name,i)=>`<label><span>${name}</span><input type="number" data-plan-day="${i}" min="0" max="16" step="0.25" inputmode="decimal" value="${p.weekly[i]}" required aria-label="שעות ביום ${name}"></label>`).join('')}</div>
     <details><summary>שינויים נקודתיים לחודש הזה</summary><p class="plan-note">ריק = לפי השבוע הקבוע · 0 = חופש. רישומים קיימים ומשמרת פעילה אינם ניתנים לשינוי כאן.</p><div class="plan-dates">${rows.join('')||'<p>אין תאריכים פנויים לתכנון בחודש הזה.</p>'}</div></details>
+    <p class="plan-note" id="planExpectedPreview" role="status"></p>
     <p class="plan-note">השבוע הקבוע והיעד חלים על כל החודשים. שינוי תאריך חל רק עליו. התכנון אינו רישום נוכחות.</p>
     <div class="plan-actions"><button type="submit">שמור תכנון</button><button type="button" id="planCancel">ביטול</button></div><p id="planSaveStatus" role="status"></p>
     </form></details></div>`;
@@ -27,6 +28,18 @@ function renderPlannerSettings(){
 }
 function wirePlanner(){
   const details=$('#plannerDetails'), form=$('#plannerForm');
+  const updateExpectedPreview=()=>{
+    const box=$('#planExpectedPreview'); if(!box || typeof expectedFromPlan !== 'function') return;
+    const draft=AttendancePlanner.normalize(settings.workPlan);
+    draft.weekly=Array.from(form.querySelectorAll('[data-plan-day]'),input=>Number(input.value)||0);
+    draft.target=Number($('#planTarget').value)||draft.target;
+    for(const input of form.querySelectorAll('[data-plan-date]')){ if(input.value==='') delete draft.overrides[input.dataset.planDate]; else draft.overrides[input.dataset.planDate]=Number(input.value)||0; }
+    const monthSettings=AttendanceCalc.settingsForMonth(monthData, settings);
+    const exp=expectedFromPlan(draft, computeMonth(), monthSettings);
+    box.textContent=`צפי מעודכן: ${fmtHours(exp.hours)} שעות החודש · שכר נטו צפוי ${fmtMoney(exp.net)}`;
+  };
+  form.addEventListener('input',updateExpectedPreview);
+  updateExpectedPreview();
   if(!details || !form) return;
   details.addEventListener('toggle',()=>{if(!details.isConnected) return; plannerOpen=details.open; if(!plannerOpen && !plannerSaving) flushPendingRender();});
   $('#planCancel').addEventListener('click',()=>{plannerOpen=false;renderPlannerSettings();flushPendingRender();});

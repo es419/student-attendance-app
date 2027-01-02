@@ -51,6 +51,7 @@ const DEFAULT_SETTINGS = {
   themeMode: 'system',
   accentColor: 'bronze',
   hoursFormat: 'decimal',
+  progressStyle: 'straight',
   deductions: [
     { id: 'pension', name: 'פנסיה', percent: 6 },
     { id: 'keren', name: 'קרן השתלמות', percent: 2.5 },
@@ -477,6 +478,7 @@ function normalizeSettings(saved = null){
   if(!Number.isFinite(Number(merged.sickDayHours)) || Number(merged.sickDayHours) < 0) merged.sickDayHours = 0;
   if(!Array.isArray(merged.deductions)) merged.deductions = deepClone(DEFAULT_SETTINGS.deductions);
   if(!Array.isArray(merged.additions)) merged.additions = deepClone(DEFAULT_SETTINGS.additions);
+  if(!['straight','wavy','segmented','dots','gradient'].includes(merged.progressStyle)) merged.progressStyle = 'straight';
   return merged;
 }
 
@@ -661,6 +663,7 @@ function applyTheme(){
   document.documentElement.setAttribute('data-theme', resolvedTheme);
   const accent = settings.accentColor || 'bronze';
   document.documentElement.setAttribute('data-accent', accent);
+  document.documentElement.setAttribute('data-progress', settings.progressStyle || 'straight');
 
   const metaTheme = document.getElementById('themeColorMeta');
   if(metaTheme) metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#0f161d' : '#eef2f5');
@@ -961,8 +964,9 @@ function openStaleSessionEditor(){
   openEntryEditor(null, { date: activeSession.date, in: activeSession.checkIn, out: '', brk: closedBreaks, resolvesSession: true });
 }
 
-function lpButton(id, extraClass, label){
-  return `<button id="${id}" class="shift-btn lp ${extraClass||''}" type="button">
+function lpButton(id, extraClass, label, ariaLabel){
+  return `<button id="${id}" class="shift-btn lp ${extraClass||''}" type="button"${ariaLabel ? ` aria-label="${ariaLabel}"` : ''}>
+    <svg class="lp-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="lp-ring-track" cx="50" cy="50" r="48"/><circle class="lp-ring-progress" cx="50" cy="50" r="48"/></svg>
     <span class="lp-fill"></span><span class="lp-label">${label}</span>
   </button>`;
 }
@@ -971,7 +975,7 @@ function buildShiftWidget(){
   if(!activeSession){
     return `
       <section class="shift-widget idle">
-        ${lpButton('clockInBtn','',ICONS.login+'כניסה עכשיו')}
+        ${lpButton('clockInBtn','round-primary','כניסה','כניסה עכשיו — החזיקו לחיצה כדי לאשר')}
         <button type="button" id="earlierEntryToggle" class="earlier-link" aria-expanded="${!!earlierEntryDraft}" aria-controls="earlierEntryForm">הגעתי קודם</button>
         <form id="earlierEntryForm" class="earlier-entry" ${earlierEntryDraft ? '' : 'hidden'}>
           <label for="earlierEntryTime">היום בשעה</label>
@@ -1003,7 +1007,7 @@ function buildShiftWidget(){
         <p id="departureHint" class="departure-hint" aria-live="off">${departureHint()}</p>
         <div class="shift-actions">
           ${lpButton('endBreakBtn','',ICONS.play+'חזרה מהפסקה')}
-          ${lpButton('clockOutBtn','secondary',ICONS.logout+'סיום משמרת')}
+          ${lpButton('clockOutBtn','round-primary','יציאה','סיום משמרת — החזיקו לחיצה כדי לאשר')}
         </div>
         <p class="lp-hint">החזיקו לחיצה כדי לאשר</p>
       </section>`;
@@ -1015,7 +1019,7 @@ function buildShiftWidget(){
       <p id="departureHint" class="departure-hint" aria-live="off">${departureHint()}</p>
       <div class="shift-actions">
         ${lpButton('startBreakBtn','',ICONS.coffee+'יציאה להפסקה')}
-        ${lpButton('clockOutBtn','secondary',ICONS.logout+'סיום משמרת')}
+        ${lpButton('clockOutBtn','round-primary','יציאה','סיום משמרת — החזיקו לחיצה כדי לאשר')}
       </div>
       <p class="lp-hint">החזיקו לחיצה כדי לאשר</p>
     </section>`;
@@ -1302,6 +1306,29 @@ function recentShiftsHTML(calc){
     return `<div class="recent-row"><div><strong>${weekday} · ${date.slice(8,10)}.${date.slice(5,7)}</strong><span>${when}</span></div><span class="mono">${fmtMoney(h.pay)}</span></div>`;
   }).join('');
 }
+function expectedFromPlan(plan, calc, monthSettings){
+  const fc = AttendancePlanner.forecast(plan, currentDate, calc.perDay, activeSession, new Date(), monthSettings.freeBreakMinutes);
+  const days = { ...(monthData.days || {}) };
+  for(const row of fc.rows){
+    if(days[row.date] || !(row.hours > 0)) continue;
+    const endMin = 8 * 60 + Math.round(row.hours * 60);
+    const out = `${String(Math.floor(endMin / 60) % 24).padStart(2,'0')}:${String(endMin % 60).padStart(2,'0')}`;
+    days[row.date] = { in:'08:00', out, brk:0 };
+  }
+  const pay = AttendanceCalc.computeMonth({ ...monthData, days }, monthSettings);
+  return { hours: fc.projected, gross: pay.gross, net: pay.net };
+}
+
+function expectedMonthHTML(calc, monthSettings){
+  if(!settings.workPlan) return '<div class="expected-row expected-empty"><span>שעות צפויות</span><strong>הגדר תכנון עבודה בהגדרות</strong></div>';
+  const exp = expectedFromPlan(settings.workPlan, calc, monthSettings);
+  const expected = exp;
+  return `<div class="expected-row" aria-label="צפי לסוף החודש">
+    <div><span>שעות צפויות החודש</span><strong class="mono">${fmtHours(exp.hours)}</strong></div>
+    <div><span>שכר נטו צפוי</span><strong class="mono">${fmtMoney(expected.net)}</strong><small>ברוטו ${fmtMoney(expected.gross)}</small></div>
+  </div>`;
+}
+
 function render(){
   transitionNext = false;
   renderNow();
@@ -1340,6 +1367,7 @@ function renderNow(){
       <div class="punch-strip"><div class="punch-fill${animateNext ? ' grow' : ''}"><span style="width:${Math.max(0,capPct-overPct)}%;background:var(--teal)"></span><span style="width:${overPct}%;background:var(--rust)"></span></div><div class="punch-holes"></div></div>
       <div class="cap-label"><span>0</span><span><bdi>${fmtHours(calc.rawTotal)}</bdi> מתוך ${monthSettings.monthlyCap} שעות</span></div>
       ${calc.capExceeded ? `<div class="cap-warning">חרגת מ-${monthSettings.monthlyCap} שעות החודש — כ-${fmtHours(calc.unpaid)} שעות לא ישולמו לפי החוזה.</div>` : ''}
+      ${expectedMonthHTML(calc, monthSettings)}
     </section>
     <section class="recent-card"><h2>משמרות אחרונות</h2>${recentShiftsHTML(calc)}</section>
     <details class="today-details">
@@ -1817,6 +1845,8 @@ function wireShiftWidget(){
 function attachLongPress(el, callback, duration=650){
   let timer = null;
   const fill = el.querySelector('.lp-fill');
+  const ring = el.querySelector('.lp-ring-progress');
+  const RING_LEN = 301.6;
 
   function start(ev){
     if(el.disabled || shiftActionBusy || (ev.button !== undefined && ev.button !== 0)) return;
@@ -1831,6 +1861,13 @@ function attachLongPress(el, callback, duration=650){
       fill.style.transition = `width ${duration}ms linear`;
       fill.style.width = '100%';
     }
+    if(ring){
+      ring.style.transition = 'none';
+      ring.style.strokeDashoffset = RING_LEN;
+      void ring.getBoundingClientRect();
+      ring.style.transition = `stroke-dashoffset ${duration}ms linear`;
+      ring.style.strokeDashoffset = '0';
+    }
     timer = setTimeout(() => {
       el.classList.remove('pressing');
       if(navigator.vibrate) navigator.vibrate(12);
@@ -1844,6 +1881,10 @@ function attachLongPress(el, callback, duration=650){
     if(fill){
       fill.style.transition = 'width .15s ease-out';
       fill.style.width = '0%';
+    }
+    if(ring){
+      ring.style.transition = 'stroke-dashoffset .15s ease-out';
+      ring.style.strokeDashoffset = RING_LEN;
     }
   }
 
@@ -2248,6 +2289,11 @@ function updateThemeButtonsUI(){
   document.querySelectorAll('.accent-swatch').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.accent === settings.accentColor);
   });
+  document.querySelectorAll('.progress-style-btn').forEach(btn => {
+    const active = btn.dataset.progressStyle === (settings.progressStyle || 'straight');
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
 }
 
 function openSettings(){
@@ -2309,6 +2355,16 @@ document.querySelectorAll('.accent-swatch').forEach(btn => {
     settingsSaving = true;
     try{ await saveSettingsToStorage({ accentColor: btn.dataset.accent }); updateThemeButtonsUI(); }
     catch(e){ console.error('accent save failed', e); showToast('הצבע לא נשמר. בדוק חיבור ונסה שוב.'); }
+    finally{ settingsSaving = false; }
+  });
+});
+
+document.querySelectorAll('.progress-style-btn').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    if(settingsSaving) return;
+    settingsSaving = true;
+    try{ await saveSettingsToStorage({ progressStyle: btn.dataset.progressStyle }); updateThemeButtonsUI(); }
+    catch(e){ console.error('progress style save failed', e); showToast('הסגנון לא נשמר. בדוק חיבור ונסה שוב.'); }
     finally{ settingsSaving = false; }
   });
 });

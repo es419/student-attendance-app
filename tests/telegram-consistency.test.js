@@ -120,7 +120,7 @@ const SHARED_SETTING_KEYS = [
 // checkInReminderTime that nothing currently uses (check-in reminders are
 // disabled in the app; the bot only defines the default).
 const APP_ONLY_SETTING_KEYS = [
-  'accentColor', 'capWarnHours', 'hoursFormat', 'themeMode'
+  'accentColor', 'capWarnHours', 'hoursFormat', 'progressStyle', 'themeMode'
 ];
 const BOT_ONLY_SETTING_KEYS = ['checkInReminderTime'];
 
