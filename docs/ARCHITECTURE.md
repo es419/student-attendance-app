@@ -155,7 +155,7 @@ IIFE סגורים: `updates.js` נוגע רק ב־`window.AttendanceRelease`,
 | `scripts/browser-smoke.cjs` | בדיקת Playwright (Chromium), כולל עדכון Service Worker אמיתי מול חשבון מדומה. `npm run test:browser`. |
 | `scripts/viewport-smoke.cjs` | בדיקת WebKit במידות iPhone. `npm run test:webkit`. אינה תחליף ל־PWA אמיתי באייפון. |
 | `browser-smoke.cjs` (שורש) | נקודת כניסה דקה לבדיקת הדפדפן. |
-| `.github/workflows/test.yml` | CI בכל push ו־PR (Node 24, הרשאות `contents: read` בלבד): `release:check` + `npm test`, ואז Playwright Chromium ו־WebKit. |
+| `.github/workflows/test.yml` | CI בכל push ו־PR: `release:check` + `npm test`, ואז Playwright Chromium ו־WebKit. הערה: ל־GitHub App של Muse אין הרשאת workflows, ולכן שינויי workflow (למשל הרשאות `contents: read`, Node 24) דורשים עריכה ידנית או מתן ההרשאה. |
 | `package.json` | סקריפטים בלבד + Playwright כ־devDependency. אין תלויות runtime ואין build. |
 
 מסמכים נוספים: `README.md` (כניסה), `CHANGELOG.md` (היסטוריה),

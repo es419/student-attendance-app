@@ -16,7 +16,9 @@
   שעות/תאריכים/אחוזים ואפשרויות תבנית מוברחים לפני `innerHTML`.
 - ניקוי: הוסר CSS מת (`.ledger-card`, `.net-hero*`, `.salary-hero-card`,
   `.cap-remaining`, `.earlier-link`, `.fade-in`, `.planned-hint`).
-- CI: הרשאות `contents: read` ו־Node 24.
+- CI: שינוי ה־workflow להרשאות `contents: read` ו־Node 24 לא נכנס — ל־GitHub
+  App של Muse אין הרשאת workflows; נדרש עריכה ידנית של
+  `.github/workflows/test.yml` (או מתן ההרשאה) כדי להשלים זאת.
 
 ## 2.1.0 · בנייה 36 · 20 בדצמבר 2026
 
