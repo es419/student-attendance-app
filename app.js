@@ -704,22 +704,24 @@ async function saveSettingsToStorage(next = settings){
 // settings screen feel stuck. Still-pending optimistic changes are re-applied
 // on top of each server-confirmed state so nothing flickers back.
 let settingsSaveChain = Promise.resolve();
+let settingsSavePending = 0;
 const pendingSettingsPartials = [];
 function queueSettingsTask(task, onError){
+  settingsSavePending++;
   settingsSaving = true;
   const run = settingsSaveChain.then(async () => {
     try{ await task(); }
     catch(e){ console.error('settings save failed', e); if(onError) onError(e); }
     finally{
+      settingsSavePending--;
+      if(settingsSavePending === 0) settingsSaving = false;
       for(const partial of pendingSettingsPartials) settings = { ...settings, ...partial };
       applyTheme();
       if(typeof updateThemeButtonsUI === 'function') updateThemeButtonsUI();
       renderUnlessEditing();
     }
   });
-  settingsSaveChain = run.then(() => {
-    if(settingsSaveChain === run) settingsSaving = false;
-  });
+  settingsSaveChain = run;
   return run;
 }
 function queueSettingsSave(next, onError){
@@ -2429,7 +2431,7 @@ $('#setHoursFormat').addEventListener('change', ev => {
 $('#setAttendanceReminders').addEventListener('change', ev => {
   applySettingsOptimistically({ attendanceRemindersEnabled: ev.target.value === 'on' },
     () => showToast('התזכורות לא נשמרו. בדוק חיבור ונסה שוב.'));
-  refreshAttendanceReminderSchedule();
+  refreshAttendanceReminderSchedule().catch(e => console.error(e));
 });
 
 $('#telegramConnectBtn').addEventListener('click', async () => {
@@ -2519,7 +2521,7 @@ $('#saveSettings').addEventListener('click', () => {
   // (the sync indicator shows it) and a failure reverts with a toast.
   applySettingsOptimistically(next,
     () => showToast('ההגדרות לא נשמרו. בדוק חיבור ונסה שוב.'));
-  refreshAttendanceReminderSchedule();
+  refreshAttendanceReminderSchedule().catch(e => console.error(e));
   closeSettings();
   render();
   showToast('ההגדרות עודכנו');
