@@ -4130,3 +4130,5 @@ html[data-progress="gradient"] .punch-fill span:first-child{background:linear-gr
 .expected-row small{font-size:12.5px;color:var(--ink-faint)}
 .expected-empty{display:flex;justify-content:space-between;align-items:center}
 .expected-empty strong{font-size:14px;font-weight:var(--weight-semibold)}
+.progress-preview[data-style="straight"] i{background:var(--teal)}
+html[data-progress="straight"] .punch-strip{height:7px}
