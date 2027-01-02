@@ -95,3 +95,13 @@ test('app is named נוכחות (no plus) with the PNG icon wired everywhere',()
   const sw=fs.readFileSync(require.resolve('../sw.js'),'utf8');
   assert.match(sw,/'\.\/icon-512\.png'/);assert.doesNotMatch(sw,/icon\.svg/);assert.doesNotMatch(sw,/נוכחות\+/);
 });
+
+test('today home: salary hero first, clock action next, month detail collapsed',()=>{
+  const app=fs.readFileSync(require.resolve('../app.js'),'utf8');
+  const hero=app.indexOf('salary-hero-card'),shift=app.indexOf('${buildShiftWidget()}',hero),details=app.indexOf('class="today-details"',hero);
+  assert.ok(hero>0&&shift>hero&&details>shift);
+  assert.match(app,/class="today-details">\s*<summary>פרטי החודש<\/summary>/);
+  const css=fs.readFileSync(require.resolve('../styles.css'),'utf8');
+  assert.match(css,/\.salary-hero-card \.net-hero-value \{[^}]*clamp\(46px/);
+  assert.match(css,/main\.today-active \.shift-widget\.idle \.shift-btn \{[^}]*min-height: 72px/);
+});
