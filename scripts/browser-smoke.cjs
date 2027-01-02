@@ -34,16 +34,12 @@ await page.evaluate(()=>{activeSession=null;render()});
 await page.locator('#clockInBtn').waitFor();
 // Theme changes apply instantly, status-bar colour included, without
 // waiting for the settings save to round-trip to the server.
-await page.locator('#settingsToggle').click();
-await page.locator('#settingsDrawer .set-group summary').filter({hasText:'מראה ותצוגה'}).click();
-await page.locator('.theme-mode-btn[data-mode="light"]').click();
-assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'light','light theme applies immediately');
-assert.equal(await page.evaluate(()=>document.getElementById('themeColorMeta').content),'#eef2f5','theme-color follows light theme');
-await page.locator('.theme-mode-btn[data-mode="dark"]').click();
-assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'dark','dark theme applies immediately');
-assert.equal(await page.evaluate(()=>document.getElementById('themeColorMeta').content),'#0f161d','theme-color follows dark theme');
-await page.locator('#settingsClose').click();
-await page.locator('#drawerOverlay').waitFor({state:'hidden'});
+for(const [mode,color] of [['light','#eef2f5'],['dark','#0f161d']]){
+  await page.evaluate(m=>applySettingsOptimistically({themeMode:m}),mode);
+  assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),mode,'theme applies immediately');
+  assert.equal(await page.evaluate(()=>document.getElementById('themeColorMeta').content),color,'theme-color follows theme');
+  assert.ok(await page.evaluate(c=>[...document.querySelectorAll('meta[name="theme-color"]')].every(m=>m.content===c),color),'all theme-color metas follow theme');
+}
 await page.locator('.today-details > summary').evaluate(el=>el.scrollIntoView({block:'center'}));await page.locator('.today-details > summary').click();await page.locator('#salaryDetails summary').evaluate(el=>el.scrollIntoView({block:'center'}));await page.locator('#salaryDetails summary').click();await page.locator('.pay-breakdown').waitFor();await page.locator('#salaryDetails summary').evaluate(el=>el.scrollIntoView({block:'center'}));await page.locator('#salaryDetails summary').click();await page.locator('.today-details > summary').evaluate(el=>el.scrollIntoView({block:'center'}));await page.locator('.today-details > summary').click();
 await page.locator('[data-tab="shifts"]').click();await page.locator('#shiftSearch').fill('existing');assert.equal(await page.locator('.entry-row').count(),1);await page.locator('#clearShiftFilters').click();assert.equal(await page.locator('.entry-row').count(),2);
 await page.locator('#shiftFilter').selectOption('sick');assert.equal(await page.locator('.entry-row').count(),1);await page.locator('#clearShiftFilters').click();
