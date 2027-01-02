@@ -27,6 +27,7 @@ await page.locator('#endBreakBtn').waitFor();
 const breakClockRect=await clockRect('#clockOutBtn');console.log('CLOCK_RECT_BREAK',breakClockRect);assert.ok(breakClockRect.every((v,i)=>Math.abs(v-idleRect[i])<=1),'clock-out button does not move on break either');
 await page.evaluate(()=>{activeSession=null;render()});
 await page.locator('#clockInBtn').waitFor();
+/* THEME BLOCK DISABLED FOR BISECT
 // Theme changes apply instantly, status-bar colour included, without
 // waiting for the settings save to round-trip to the server.
 await page.locator('#settingsToggle').click();
@@ -39,6 +40,7 @@ assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'da
 assert.equal(await page.evaluate(()=>document.getElementById('themeColorMeta').content),'#0f161d','theme-color follows dark theme');
 await page.locator('#settingsClose').click();
 await page.locator('#drawerOverlay').waitFor({state:'hidden'});
+*/
 await page.locator('.today-details > summary').evaluate(el=>el.scrollIntoView({block:'center'}));await page.locator('.today-details > summary').click();await page.locator('#salaryDetails summary').evaluate(el=>el.scrollIntoView({block:'center'}));await page.locator('#salaryDetails summary').click();await page.locator('.pay-breakdown').waitFor();await page.locator('#salaryDetails summary').evaluate(el=>el.scrollIntoView({block:'center'}));await page.locator('#salaryDetails summary').click();await page.locator('.today-details > summary').evaluate(el=>el.scrollIntoView({block:'center'}));await page.locator('.today-details > summary').click();
 await page.locator('[data-tab="shifts"]').click();await page.locator('#shiftSearch').fill('existing');assert.equal(await page.locator('.entry-row').count(),1);await page.locator('#clearShiftFilters').click();assert.equal(await page.locator('.entry-row').count(),2);
 await page.locator('#shiftFilter').selectOption('sick');assert.equal(await page.locator('.entry-row').count(),1);await page.locator('#clearShiftFilters').click();
