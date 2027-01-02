@@ -4054,3 +4054,20 @@ main.today-active .today-status-card .shift-widget{padding:0;margin-bottom:0;bor
 .recent-row strong,.recent-row div span{display:block}
 .recent-row div span{color:var(--ink-faint);font-size:var(--text-small);margin-top:2px}
 .recent-empty{color:var(--ink-faint);margin:8px 0 0}
+
+/* Today home v3: light, quiet hierarchy like leading attendance apps */
+main.today-active{padding-top:6px}
+main.today-active .today-status-card{padding:20px 18px 18px;border-color:color-mix(in srgb,var(--border) 70%,transparent);box-shadow:none;background:var(--surface)}
+main.today-active .today-status-head{margin-bottom:10px;font-size:12.5px;letter-spacing:.2px}
+main.today-active .today-status-card .shift-status{font-size:15px;color:var(--ink-faint);font-weight:var(--weight-medium)}
+main.today-active .today-status-card .shift-timer{font-size:clamp(40px,12vw,52px);margin:2px 0 6px}
+main.today-active .today-status-card .shift-btn{min-height:60px;border-radius:16px;font-size:17px;box-shadow:0 8px 20px rgba(110,140,166,.28)}
+main.today-active .today-status-card .departure-hint,main.today-active .today-status-card .planned-hint,main.today-active .today-status-card .lp-hint{font-size:13px;margin-top:10px}
+main.today-active .month-summary-card,main.today-active .recent-card{padding:16px 18px;box-shadow:none;border-color:color-mix(in srgb,var(--border) 70%,transparent)}
+main.today-active .month-summary-head{margin-bottom:6px}
+main.today-active .month-summary-row{gap:0;margin-bottom:10px}
+main.today-active .month-summary-row>div{background:transparent;padding:10px 4px;border-radius:0}
+main.today-active .month-summary-row>div+div{border-inline-start:1px solid var(--border)}
+main.today-active .recent-card h2{font-size:15px}
+main.today-active .recent-empty{font-size:13.5px}
+main.today-active .today-details{box-shadow:none}
