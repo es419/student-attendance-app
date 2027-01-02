@@ -1305,8 +1305,15 @@ function recentShiftsHTML(calc){
   }).join('');
 }
 function expectedFromPlan(plan, calc, monthSettings){
+  // Expected = already worked this month + planned from today to month end
+  // (dated overrides beat the weekly pattern; see AttendancePlanner.forecast).
+  // The monthly target/cap never adds hours to this total.
   const fc = AttendancePlanner.forecast(plan, currentDate, calc.perDay, activeSession, new Date(), monthSettings.freeBreakMinutes);
-  const days = { ...(monthData.days || {}) };
+  const monthPrefix = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-`;
+  const days = {};
+  for(const [date, entry] of Object.entries(monthData.days || {})){
+    if(date.startsWith(monthPrefix)) days[date] = entry;
+  }
   for(const row of fc.rows){
     if(days[row.date] || !(row.hours > 0)) continue;
     const endMin = 8 * 60 + Math.round(row.hours * 60);
@@ -1314,7 +1321,7 @@ function expectedFromPlan(plan, calc, monthSettings){
     days[row.date] = { in:'08:00', out, brk:0 };
   }
   const pay = AttendanceCalc.computeMonth({ ...monthData, days }, monthSettings);
-  return { hours: fc.projected, gross: pay.gross, net: pay.net };
+  return { hours: fc.expected, actual: fc.actual, remaining: fc.remaining, gross: pay.gross, net: pay.net };
 }
 
 function expectedMonthHTML(calc, monthSettings){
@@ -1322,7 +1329,7 @@ function expectedMonthHTML(calc, monthSettings){
   const exp = expectedFromPlan(settings.workPlan, calc, monthSettings);
   const expected = exp;
   return `<div class="expected-row" aria-label="צפי לסוף החודש">
-    <div><span>שעות צפויות החודש</span><strong class="mono">${fmtHours(exp.hours)}</strong></div>
+    <div><span>שעות צפויות החודש</span><strong class="mono">${fmtHours(exp.hours)}</strong><small>בפועל ${fmtHours(exp.actual)} + מהיום ${fmtHours(exp.remaining)}</small></div>
     <div><span>שכר נטו צפוי</span><strong class="mono">${fmtMoney(expected.net)}</strong><small>ברוטו ${fmtMoney(expected.gross)}</small></div>
   </div>`;
 }

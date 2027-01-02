@@ -32,11 +32,20 @@
     return {target, fallback:planned<=0, at:new Date(start.getTime()+requiredMinutes*60000), reached:elapsed>=requiredMinutes,
       onBreak:(session.breaks||[]).some(b=>!b.end), exceedsLimit:requiredMinutes>960};
   }
+  // Expected hours for the selected month, per the user's definition:
+  // hours already worked this month + planned hours from today (inclusive)
+  // to the end of the month. The loop walks every calendar day of the
+  // selected month (28-31 days), a dated override beats the weekly pattern
+  // for that date, past planned days that were not worked are never added,
+  // and a recorded/active today replaces today's planned hours instead of
+  // counting them twice. The monthly target/cap is reported separately
+  // (gap/over) and never inflates the expected total.
   function forecast(plan, selected, perDay, active, now = new Date(), freeBreakMinutes = 0){
     const p = normalize(plan), today = key(now), rows = [];
     const year=selected.getFullYear(), month=selected.getMonth();
+    const daysInMonth=new Date(year,month+1,0).getDate();
     let actual=0, planned=0, activeEstimate=0, missed=0, unresolved=false;
-    for(let day=1;day<=new Date(year,month+1,0).getDate();day++){
+    for(let day=1;day<=daysInMonth;day++){
       const date = new Date(year,month,day,12), d=key(date), expected=scheduled(p,date);
       if(Object.hasOwn(perDay,d)){
         actual += Math.max(0, Number(perDay[d].total)||0);
@@ -59,10 +68,11 @@
         rows.push({date:d,hours:expected,status:'planned'});
       }else if(d<today && expected>0){ missed++; }
     }
-    const projected=actual+planned+activeEstimate;
+    const remaining=planned+activeEstimate;
+    const projected=actual+remaining;
     const gap=Math.max(0,p.target-projected);
     const editable=rows.filter(r=>r.status==='planned').length;
-    return {actual,planned,activeEstimate,projected,gap,over:Math.max(0,projected-p.target),perShift:editable ? gap/editable : null,editable,missed,unresolved,rows,target:p.target};
+    return {actual,planned,activeEstimate,remaining,expected:projected,projected,gap,over:Math.max(0,projected-p.target),perShift:editable ? gap/editable : null,editable,missed,unresolved,rows,target:p.target,daysInMonth};
   }
   return {normalize,scheduled,forecast,departure,key};
 });

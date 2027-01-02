@@ -36,7 +36,7 @@ function wirePlanner(){
     for(const input of form.querySelectorAll('[data-plan-date]')){ if(input.value==='') delete draft.overrides[input.dataset.planDate]; else draft.overrides[input.dataset.planDate]=Number(input.value)||0; }
     const monthSettings=AttendanceCalc.settingsForMonth(monthData, settings);
     const exp=expectedFromPlan(draft, computeMonth(), monthSettings);
-    box.textContent=`צפי מעודכן: ${fmtHours(exp.hours)} שעות החודש · שכר נטו צפוי ${fmtMoney(exp.net)}`;
+    box.textContent=`צפי מעודכן: ${fmtHours(exp.hours)} שעות החודש (בפועל ${fmtHours(exp.actual)} + מהיום ${fmtHours(exp.remaining)}) · שכר נטו צפוי ${fmtMoney(exp.net)}`;
   };
   form.addEventListener('input',updateExpectedPreview);
   updateExpectedPreview();
