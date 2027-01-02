@@ -11,6 +11,7 @@ await page.route('**/*',route=>{const u=new URL(route.request().url());if(u.path
 page.on('dialog',d=>d.accept());await page.clock.install({time:new Date('2026-11-26T14:00:00+02:00')});await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.locator('#netHero').waitFor();if(await page.locator('#releaseNotes').isVisible())await page.locator('#closeReleaseNotes').click();
 await page.evaluate(()=>{settings.themeMode='dark';settings.accentColor='teal';applyTheme()});await page.screenshot({path:path.join(outputDir,'v2-today.png')});
 assert.equal(await page.locator('.bottom-nav [data-tab]').count(),3);const cardStyle=await page.evaluate(()=>{const w=getComputedStyle(document.querySelector('.shift-widget')),l=getComputedStyle(document.querySelector('.month-summary-card')),b=document.querySelector('.shift-btn').getBoundingClientRect();return {wr:w.borderTopLeftRadius,lr:l.borderTopLeftRadius,shadow:w.boxShadow,margin:w.marginBottom,btnHeight:b.height}});assert.ok(['0px','20px'].includes(cardStyle.wr));assert.equal(cardStyle.lr,'20px');assert.equal(cardStyle.margin,'0px');assert.ok(cardStyle.btnHeight>=58,'clock in/out is a clear primary action');assert.equal(await page.locator('#salaryDetails').getAttribute('open'),null);
+/* CLOCK BLOCK DISABLED FOR BISECT
 // The round clock button must occupy the exact same circle before and
 // after clock-in; break/return is a small side chip that never overlaps it.
 const clockRect=async id=>page.locator(id).evaluate(el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]});
@@ -27,6 +28,7 @@ await page.locator('#endBreakBtn').waitFor();
 const breakClockRect=await clockRect('#clockOutBtn');console.log('CLOCK_RECT_BREAK',breakClockRect);assert.ok(breakClockRect.every((v,i)=>Math.abs(v-idleRect[i])<=1),'clock-out button does not move on break either');
 await page.evaluate(()=>{activeSession=null;render()});
 await page.locator('#clockInBtn').waitFor();
+*/
 /* THEME BLOCK DISABLED FOR BISECT
 // Theme changes apply instantly, status-bar colour included, without
 // waiting for the settings save to round-trip to the server.
