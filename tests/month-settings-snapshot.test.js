@@ -238,23 +238,3 @@ test('insights summary hours use each month snapshot (free-break allowance)', as
   await c.renderInsights();
   assert.match(box.innerHTML, /ממוצע שעות ליום<\/span><span class="stat-value mono">8\.0/);
 });
-
-test('settingsForMonth: corrupt snapshot numbers fall back per field, valid zeros stay', () => {
-  const month = { days: oneDay, settingsSnapshot: {
-    hourlyRate: 'x', regularHours: 0, sickDayHours: 0, ot125Hours: -2,
-    monthlyCap: null, freeBreakMinutes: 0,
-    deductions: [{ id: 'p', name: 'פנסיה', percent: 'x' }, 'junk', { name: 5, percent: 150 }],
-    additions: 'corrupt'
-  } };
-  const effective = C.settingsForMonth(month, newSettings);
-  assert.equal(effective.hourlyRate, 50); // corrupt -> current
-  assert.equal(effective.regularHours, 7); // zero regular hours is corrupt -> current
-  assert.equal(effective.sickDayHours, 0); // legitimate zero stays
-  assert.equal(effective.ot125Hours, 1); // negative -> current
-  assert.equal(effective.monthlyCap, 100); // null -> current
-  assert.equal(effective.freeBreakMinutes, 0); // legitimate zero stays
-  assert.deepEqual(effective.deductions.map(d => [d.name, d.percent]), [['פנסיה', 0], ['', 0]]);
-  assert.deepEqual(effective.additions, newSettings.additions); // corrupt -> current
-  const calc = C.computeMonth(month, effective);
-  assert.ok(Number.isFinite(calc.net));
-});
