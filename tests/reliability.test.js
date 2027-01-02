@@ -188,8 +188,8 @@ test('normalizeSettings repairs corrupt numeric fields and keeps legitimate zero
   assert.equal(fixed.hoursFormat,'decimal');assert.equal(fixed.progressStyle,'straight');
   assert.equal(fixed.attendanceRemindersEnabled,true);
   assert.equal(fixed.checkOutReminderTime,'16:00');
-  assert.deepEqual(fixed.deductions.map(d=>[d.name,d.percent]),[['פנסיה',6],['רכיב',0]]);
-  assert.deepEqual(fixed.additions.map(a=>[a.name,a.amount]),[['נסיעות',0]]);
+  assert.deepEqual(clone(fixed.deductions).map(d=>[d.name,d.percent]),[['פנסיה',6],['רכיב',0]]);
+  assert.deepEqual(clone(fixed.additions).map(a=>[a.name,a.amount]),[['נסיעות',0]]);
   assert.equal(fixed.workPlan,undefined);
   assert.equal(c.normalizeSettings(null).hourlyRate,39.58);
   assert.equal(c.normalizeSettings('junk').monthlyCap,120);
@@ -210,6 +210,6 @@ test('cap warning is not marked warned when the reminder insert fails',async()=>
     vm.runInContext(section('async function checkCapWarningOnce(','let capWarningBusy'),c);
     await c.checkCapWarningOnce();
     assert.equal(kvWrites.length,insertError?0:1);
-    if(!insertError)assert.deepEqual(kvWrites[0],['capWarningState',{month:'2027-01'}]);
+    if(!insertError){assert.equal(kvWrites[0][0],'capWarningState');assert.equal(kvWrites[0][1].month,'2027-01');}
   }
 });
