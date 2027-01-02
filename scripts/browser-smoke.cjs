@@ -47,7 +47,7 @@ for(const tab of ['today','shifts','insights']){
     return {bottom:innerHeight-r.bottom,clearance:parseFloat(getComputedStyle(scroller).paddingBottom),navTop:r.top,lastBottom:content.getBoundingClientRect().bottom,tab:nav.dataset.active};
   });
   assert.equal(geometry.bottom,38,'pill floats above the safe area (34px inset + 4px)');
-  assert.equal(geometry.clearance,114,'one scrollable clearance includes pill height, float offset and 14px spacing');
+  assert.equal(geometry.clearance,tab==='today'?262:114,'scrollable clearance includes pill, float offset and round clock button on today');
   assert.ok(geometry.lastBottom<=geometry.navTop-10,'last content scrolls above the bar');
   assert.equal(geometry.tab,tab);
 }
