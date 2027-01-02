@@ -6,7 +6,7 @@ Supabase ו־Telegram. הוא אינו תוכנית שכתוב: אין כאן fr
 ואין שלב build ל־frontend.
 
 מקור האמת למספר הגרסה הוא [`release.json`](../release.json)
-(בעת כתיבת המסמך: 2.1.0, בנייה 36). היסטוריית שינויים נמצאת
+(בעת כתיבת המסמך: 2.2.14, בנייה 51). היסטוריית שינויים נמצאת
 ב־[`CHANGELOG.md`](../CHANGELOG.md).
 
 ## תמונה כללית
@@ -50,7 +50,7 @@ Supabase ו־Telegram. הוא אינו תוכנית שכתוב: אין כאן fr
 | `release.js` | נוצר אוטומטית מ־`release.json` (`window.AttendanceRelease`, קפוא). לא עורכים ידנית. |
 | `scripts/release.cjs` | מסנכרן מ־`release.json` את `release.js`, `package.json`, `package-lock.json`, כתובות הנכסים ב־`index.html` ושם המטמון ב־`sw.js`. `--check` נכשל אם משהו לא מסונכרן. |
 | `fonts/` | Heebo מקומי (עברית + לטינית) ורישיון OFL. בלי CDN, זמין offline. |
-| `icon-*.png` | אייקון האפליקציה (PNG: 180 ל־iOS, 192/512 להתקנה ולתוך האפליקציה). חלק ממעטפת ה־precache. |
+| `icon-*.png` | אייקון האפליקציה (PNG: 180 ל־iOS, 192/512 להתקנה ולתוך האפליקציה; אלה חלק ממעטפת ה־precache). `icon-1024.png` נשמר כקובץ מקור ברזולוציה גבוהה ליצירת גדלים עתידיים — הוא אינו מוזכר ב־manifest ואינו חלק מה־precache, ואין למחוק אותו בלי לוודא שיש מקור אחר. |
 
 סדר טעינת הסקריפטים ב־`index.html` הוא חוזה, לא פרט קוסמטי:
 
@@ -118,12 +118,12 @@ IIFE סגורים: `updates.js` נוגע רק ב־`window.AttendanceRelease`,
 | קובץ | תפקיד |
 |---|---|
 | `state.js` | חוזה ה־state המשותף: הצהרות בלבד של המצב המשתנה ש־`app.js`, `enhancements.js` ו־`planner-ui.js` חולקים (ראו "חוזה הגלובלים" למעלה). נטען לפני שלושתם. |
-| `app.js` (~2,600 שורות) | לב האפליקציה: התחברות Supabase, קריאה/כתיבה של `kv_store`, רינדור מסכים ב־`innerHTML`, פעולות משמרת, הגדרות וייצוא. רוב הפונקציות שהקבצים האחרים משתמשים בהן מוגדרות כאן כגלובלים; ה־state המשותף מוצהר ב־`state.js`. |
+| `app.js` (~2,950 שורות) | לב האפליקציה: התחברות Supabase, קריאה/כתיבה של `kv_store`, רינדור מסכים ב־`innerHTML`, פעולות משמרת, הגדרות וייצוא. רוב הפונקציות שהקבצים האחרים משתמשים בהן מוגדרות כאן כגלובלים; ה־state המשותף מוצהר ב־`state.js`. |
 | `enhancements.js` | תוספות ממשק מעל `app.js`: חיווי שמירה/סנכרון, חיפוש וסינון, היסטוריית שינויים, השוואת תלוש, שכפול יום ועוד. קורא וכותב את ה־state מ־`state.js` ופונקציות מ־`app.js`. |
 | `planner-ui.js` | טופס תכנון ימי העבודה בהגדרות ורמז שעת היציאה במשמרת פעילה. משתמש ב־`AttendancePlanner` ובגלובלים (`settings`, `monthData`, `activeSession`). |
 | `updates.js` | צד הלקוח של עדכון גרסה: רישום ה־Service Worker, באנר "עדכון מוכן", בדיקת עדכונים ידנית, ושליחת `SKIP_WAITING` רק באישור משתמש וכשאין טיוטה פתוחה. |
 | `polish.js` | תנועה/אנימציות בלבד. לא קורא ולא כותב נתוני נוכחות; מכבד `prefers-reduced-motion`. |
-| `styles.css` (~3,700 שורות) | כל העיצוב העיקרי. קובץ ותיק עם שכבות היסטוריות; שינוי סדר כללים יכול לשנות מראה במסכים אחרים. |
+| `styles.css` (~4,070 שורות) | כל העיצוב העיקרי. קובץ ותיק עם שכבות היסטוריות; שינוי סדר כללים יכול לשנות מראה במסכים אחרים. |
 | `polish.css` | שכבת ליטוש נוספת מעל `styles.css`. נטען עם `?v=<version>-b<build>` כמו שאר נכסי המעטפת. |
 
 ### ספריות צד שלישי
@@ -150,12 +150,12 @@ IIFE סגורים: `updates.js` נוגע רק ב־`window.AttendanceRelease`,
 
 | נתיב | תפקיד |
 |---|---|
-| `tests/*.test.js` | בדיקות `node:test` (~98): חישוב, תכנון, רשומות, אמינות שמירה/מעבר חודש, מחוות, פעולות בוט, עקביות אפליקציה–בוט (`telegram-consistency.test.js`), Service Worker, viewport. |
+| `tests/*.test.js` | בדיקות `node:test` (147): חישוב, תכנון, רשומות, אמינות שמירה/מעבר חודש, מחוות, פעולות בוט, עקביות אפליקציה–בוט (`telegram-consistency.test.js`), Service Worker, viewport. |
 | `tests/fixtures/supabase-mock.js` | חשבון/לקוח Supabase מדומה לבדיקות דפדפן. בדיקות לא נוגעות בחשבון חי. |
 | `scripts/browser-smoke.cjs` | בדיקת Playwright (Chromium), כולל עדכון Service Worker אמיתי מול חשבון מדומה. `npm run test:browser`. |
 | `scripts/viewport-smoke.cjs` | בדיקת WebKit במידות iPhone. `npm run test:webkit`. אינה תחליף ל־PWA אמיתי באייפון. |
 | `browser-smoke.cjs` (שורש) | נקודת כניסה דקה לבדיקת הדפדפן. |
-| `.github/workflows/test.yml` | CI בכל push ו־PR: `release:check` + `npm test`, ואז Playwright Chromium ו־WebKit. |
+| `.github/workflows/test.yml` | CI בכל push ו־PR (Node 24, הרשאות `contents: read` בלבד): `release:check` + `npm test`, ואז Playwright Chromium ו־WebKit. |
 | `package.json` | סקריפטים בלבד + Playwright כ־devDependency. אין תלויות runtime ואין build. |
 
 מסמכים נוספים: `README.md` (כניסה), `CHANGELOG.md` (היסטוריה),
@@ -198,7 +198,10 @@ IIFE סגורים: `updates.js` נוגע רק ב־`window.AttendanceRelease`,
   שייווצר, לא על החודש הנוכחי. רשומה קיימת בלי snapshot (חודש שנוצר לפני
   התכונה) **אינה מקבלת snapshot בדיעבד** גם בעריכות מאוחרות — כל חישוב
   שלה נופל להגדרות הנוכחיות, בדיוק כמו קודם. שדה חסר/פגום בתוך snapshot
-  נופל להגדרה הנוכחית של אותו שדה בלבד (`AttendanceCalc.settingsForMonth`).
+  נופל להגדרה הנוכחית של אותו שדה בלבד (`AttendanceCalc.settingsForMonth`;
+  כולל ערכים מספריים פגומים — מחרוזת/שלילי/אפס בתעריף או בתקרה — בעוד
+  אפס לגיטימי כמו שעות מחלה נשאר אפס). באותו אופן `normalizeSettings`
+  באפליקציה מתקן כל שדה מספרי פגום בהגדרות הנוכחיות לברירת המחדל שלו.
   כל סיכום וייצוא (מסך, תלוש, Excel לחודש ולכל ההיסטוריה, PDF, סיכום
   בוט) מחשב חודש דרך ההגדרות האפקטיביות שלו. חודש עבר שמוזן לראשונה
   בדיעבד מקבל את ההגדרות של רגע ההזנה — אין דרך לדעת מה היה בתוקף אז.

@@ -11,7 +11,7 @@ function buildPlanner(){
   }
   return `<div class="plan-inline">
     <details id="plannerDetails" class="set-group" ${plannerOpen?'open':''}><summary>תכנון ימי העבודה</summary>
-    <form id="plannerForm"><label class="plan-target">יעד שעות חודשי<input id="planTarget" type="number" min="1" max="744" step="0.25" value="${p.target}" required></label>
+    <form id="plannerForm"><label class="plan-target">יעד שעות חודשי<input id="planTarget" type="number" min="1" max="744" step="0.25" inputmode="decimal" value="${p.target}" required></label>
     <p class="plan-note">שעות שייספרו לאחר ניכוי הפסקות, עד 16 שעות למשמרת. 0 = לא עובד. חגים וחופשות יש לעדכן ידנית.</p>
     <div class="plan-week">${PLAN_DAYS.map((name,i)=>`<label><span>${name}</span><input type="number" data-plan-day="${i}" min="0" max="16" step="0.25" inputmode="decimal" value="${p.weekly[i]}" required aria-label="שעות ביום ${name}"></label>`).join('')}</div>
     <details><summary>שינויים נקודתיים לחודש הזה</summary><p class="plan-note">ריק = לפי השבוע הקבוע · 0 = חופש. רישומים קיימים ומשמרת פעילה אינם ניתנים לשינוי כאן.</p><div class="plan-dates">${rows.join('')||'<p>אין תאריכים פנויים לתכנון בחודש הזה.</p>'}</div></details>

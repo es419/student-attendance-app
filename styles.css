@@ -9,7 +9,7 @@
  * Cascade layers, in source order:
  *   1. Fonts (@font-face) and accent --accent-text (incl. light-mode variants).
  *   2. Base: reset, html/body, form-control font, .mono.
- *   3. Components: topbar, loading splash, auth, month/shift/ledger, forms,
+ *   3. Components: topbar, loading splash, auth, month/shift, forms,
  *      settings sheet, drawer overlay, toast. Ends with hover:none,
  *      display-mode:standalone and iOS @supports variants.
  *   4. Responsive hardening: min-width:0 / max-width:100% guards and
@@ -23,7 +23,7 @@
  *      headings and the sign-in card.
  *   7. Native-feeling scrolling: html/body overflow, scroller behaviour,
  *      backdrop touch-action.
- *   8. Feature additions: work planning, live shift, net hero, editor/view
+ *   8. Feature additions: work planning, live shift, editor/view
  *      transitions, calendar, insights, settings groups, bottom-sheet editor,
  *      swipe-to-delete, pull-to-refresh, empty state.
  *   9. Tokens, theme and reskin: :root tokens (defined late on purpose --
@@ -60,7 +60,7 @@
  *   - html[data-accent="copper"/"teal"] x2: --accent-text in layer 1,
  *     --brass/--nav-selection in layer 9 (see above).
  *   - Layer-9 reskin duplicates of layer-3 components (e.g. .entry-row,
- *     .ledger-card, .shift-widget): merging would move reskin declarations
+ *     .shift-widget): merging would move reskin declarations
  *     before layers 4-8. Dedupe one only after checking every intervening
  *     rule that sets the same property on the same element.
  *
@@ -509,15 +509,6 @@ main {
   font-size: 15px;
   min-width: 120px;
   text-align: center;
-}
-
-/* ---------- ledger card ---------- */
-.ledger-card {
-  padding: 20px;
-  margin-bottom: 18px;
-}
-.ledger-card::before {
-  background: repeating-linear-gradient(90deg, var(--brass) 0 10px, transparent 10px 16px);
 }
 .punch-fill {
   display: flex;
@@ -1189,9 +1180,6 @@ h2 {
     transform: translateY(0);
   }
 }
-.fade-in {
-  animation: fadeInUp 0.3s ease;
-}
 .shift-btn,
 .tab-btn,
 .export-btn,
@@ -1249,7 +1237,7 @@ h2 {
   transform: scale(0.92);
 }
 :focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
 @media (display-mode: standalone) {
@@ -1284,7 +1272,6 @@ main,
 .topbar,
 .shift-widget,
 .tab-bar,
-.ledger-card,
 .add-entry,
 .entries-list,
 #entryForm,
@@ -1447,9 +1434,6 @@ input[type="time"]::-webkit-date-and-time-value {
   .topbar {
     padding-left: max(12px, env(safe-area-inset-left, 0px));
     padding-right: max(12px, env(safe-area-inset-right, 0px));
-  }
-  .ledger-card {
-    padding-inline: 14px;
   }
   .ledger-grid {
     gap: 6px;
@@ -1809,10 +1793,6 @@ main.today-active .shift-widget {
 }
 main.today-active .shift-widget.idle .shift-btn {
   padding: 19px;
-}
-main.today-active .ledger-card {
-  padding: 18px;
-  margin-bottom: var(--card-gap);
 }
 main.today-active .punch-strip {
   margin-bottom: 14px;
@@ -2379,19 +2359,6 @@ main.shifts-active .entries-list #entriesContainer {
   color: var(--ink-dim);
   text-align: center;
 }
-
-.earlier-link {
-  display: block;
-  margin: 0 auto;
-  background: none;
-  border: 0;
-  color: var(--ink-dim);
-  font-size: 0.875rem;
-  min-height: 44px;
-  padding: 6px 12px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .earlier-entry:not([hidden]) {
   display: flex;
   align-items: center;
@@ -2445,7 +2412,6 @@ main.shifts-active .entries-list #entriesContainer {
   margin-inline-end: 0;
 }
 html[data-theme="light"] .shift-widget,
-html[data-theme="light"] .ledger-card,
 html[data-theme="light"] .auth-card,
 html[data-theme="light"] .payslip-card,
 html[data-theme="light"] .insight-card {
@@ -2504,24 +2470,6 @@ html[data-theme="light"] .insight-card {
   50% {
     box-shadow: 0 0 0 10px transparent;
   }
-}
-
-/* net hero */
-.net-hero {
-  padding: var(--space-1) 0 var(--space-4);
-}
-.net-hero-label {
-  font-size: var(--text-caption);
-  color: var(--ink-faint);
-}
-.net-hero-value {
-  font-size: var(--text-display);
-  font-weight: var(--weight-heavy);
-  line-height: var(--leading-tight);
-}
-.net-hero-sub {
-  font-size: var(--text-caption);
-  color: var(--ink-dim);
 }
 
 .tab-panel.enter {
@@ -2988,7 +2936,7 @@ html:has(.update-banner:not([hidden])) {
 }
 button:focus-visible,
 summary:focus-visible {
-  outline: 3px solid var(--brass-bright);
+  outline: 3px solid var(--accent-text);
   outline-offset: 3px;
 }
 .brand-mark {
@@ -3205,7 +3153,7 @@ html[data-accent="teal"] {
   stroke-width: 2.15;
 }
 .bottom-nav .tab-btn:focus-visible {
-  outline: 2px solid var(--brass-bright);
+  outline: 2px solid var(--accent-text);
   outline-offset: -3px;
 }
 .shift-widget {
@@ -3231,34 +3179,8 @@ html[data-accent="teal"] {
   gap: 8px;
   justify-content: center;
 }
-.ledger-card {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--card-radius);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--card-shadow);
-}
-.net-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 18px;
-  border: 0;
-}
-.net-hero-value {
-  line-height: 1.15;
-  letter-spacing: -0.5px;
-  color: var(--ink);
-}
 .cap-label > span:first-child {
   display: none;
-}
-.cap-remaining {
-  flex: 1;
-  text-align: start;
-  color: var(--ink-dim);
 }
 .punch-strip {
   position: relative;
@@ -3468,7 +3390,7 @@ html[data-accent="teal"] {
   margin-bottom: 12px;
 }
 .settings-drawer .set-group[open] > summary::before {
-  content: "‹";
+  content: "›";
   font-size: 30px;
   line-height: 1;
   margin-inline-end: 10px;
@@ -3718,7 +3640,6 @@ html[data-accent="teal"] {
 .entry-secondary-actions button,
 .update-banner button,
 .toast-action,
-.earlier-link,
 .shift-filters button,
 .settings-close,
 #entryEditorClose {
@@ -3729,7 +3650,6 @@ html[data-accent="teal"] {
 .entry-secondary-actions button:active,
 .update-banner button:active,
 .toast-action:active,
-.earlier-link:active,
 .shift-filters button:active,
 .settings-close:active,
 #entryEditorClose:active {
@@ -3749,17 +3669,6 @@ html[data-accent="teal"] {
     transition: none !important;
     scroll-behavior: auto !important;
   }
-}
-
-.ledger-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  opacity: 0.6;
-  display: none;
 }
 .cal-cell.filtered-out {
   opacity: 0.25;
@@ -3914,61 +3823,6 @@ html.keyboard-open .settings-drawer { max-height: calc(100% - 12px); }
     box-shadow: 0 0 48px rgba(0, 0, 0, 0.14);
   }
 }
-
-/* ---------- today home: salary first, one clear action, details inside ----------
-   Blue-gray language of the app icon (dark slate-blue surfaces, pale
-   blue-gray accent, white check): the hero card is a deep blue-gray
-   panel in both themes, the clock in/out button is the one large
-   blue-gray gradient action, and month detail sits collapsed below.
-   The floating glass pill nav above is unchanged. */
-.salary-hero-card {
-  padding: 24px 20px 18px;
-  margin-bottom: var(--card-gap);
-  border: 1px solid color-mix(in srgb, #6e8ca6 42%, transparent);
-  background:
-    radial-gradient(120% 140% at 85% -20%, rgba(169, 194, 214, 0.28), transparent 55%),
-    linear-gradient(160deg, #24344a, #141f2c 68%);
-  color: #eef3f7;
-  box-shadow: 0 16px 36px rgba(15, 22, 29, 0.28);
-}
-.salary-hero-card .net-hero {
-  align-items: center;
-  text-align: center;
-  gap: 6px;
-  margin-bottom: 14px;
-  padding: 0;
-}
-.salary-hero-card .net-hero-label {
-  font-size: var(--text-small);
-  font-weight: var(--weight-semibold);
-  letter-spacing: 0.2px;
-  color: #b7cfe2;
-}
-.salary-hero-card .net-hero-value {
-  font-size: clamp(46px, 14vw, 60px);
-  font-weight: var(--weight-heavy);
-  line-height: 1.05;
-  letter-spacing: -1px;
-  color: #ffffff;
-}
-.salary-hero-card .net-hero-sub {
-  font-size: var(--text-body);
-  color: #c3d2de;
-}
-.salary-hero-card .cap-label {
-  color: #a9b7c2;
-}
-.salary-hero-card .cap-remaining {
-  color: #c3d2de;
-}
-.salary-hero-card .punch-strip {
-  margin: 8px 0 4px;
-  background: rgba(238, 243, 247, 0.16);
-}
-.salary-hero-card .cap-warning {
-  margin-top: 12px;
-  margin-bottom: 0;
-}
 /* The one primary action on the home screen: taller, larger label,
    blue-gray gradient matching the icon, soft slate shadow. */
 main.today-active .shift-widget {
@@ -4030,7 +3884,6 @@ main.today-active .shift-widget.idle .shift-btn {
   margin-top: 6px;
 }
 @media (max-width: 360px) {
-  .salary-hero-card { padding: 20px 14px 14px; }
   main.today-active .shift-btn { font-size: 17px; }
 }
 
@@ -4040,7 +3893,7 @@ main.today-active .shift-widget.idle .shift-btn {
 main.today-active .today-status-card .shift-widget{padding:0;margin-bottom:0;border-radius:20px;background:transparent;border:0;box-shadow:none;color:var(--ink)}
 .today-status-card .shift-status{font-size:var(--text-body-lg);font-weight:var(--weight-semibold)}
 .today-status-card .shift-timer{font-size:clamp(44px,13vw,58px);font-weight:var(--weight-heavy);line-height:1.05;letter-spacing:-1px;color:var(--ink)}
-.today-status-card .departure-hint,.today-status-card .lp-hint,.today-status-card .planned-hint{color:var(--ink-faint)}
+.today-status-card .departure-hint,.today-status-card .lp-hint{color:var(--ink-faint)}
 .today-status-card .shift-btn{background:linear-gradient(155deg,#a9c2d6,#6e8ca6);color:#101a23}
 .month-summary-card,.recent-card{padding:18px;margin-bottom:var(--card-gap);border:1px solid var(--border);border-radius:var(--card-radius);background:var(--surface);box-shadow:var(--card-shadow)}
 .month-summary-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
@@ -4063,7 +3916,7 @@ main.today-active .today-status-head{margin-bottom:10px;font-size:12.5px;letter-
 main.today-active .today-status-card .shift-status{font-size:15px;color:var(--ink-faint);font-weight:var(--weight-medium)}
 main.today-active .today-status-card .shift-timer{font-size:clamp(40px,12vw,52px);margin:2px 0 6px}
 main.today-active .today-status-card .shift-btn{min-height:60px;border-radius:16px;font-size:17px;box-shadow:0 8px 20px rgba(110,140,166,.28)}
-main.today-active .today-status-card .departure-hint,main.today-active .today-status-card .planned-hint,main.today-active .today-status-card .lp-hint{font-size:13px;margin-top:10px}
+main.today-active .today-status-card .departure-hint,main.today-active .today-status-card .lp-hint{font-size:13px;margin-top:10px}
 main.today-active .month-summary-card,main.today-active .recent-card{padding:16px 18px;box-shadow:none;border-color:color-mix(in srgb,var(--border) 70%,transparent)}
 main.today-active .month-summary-head{margin-bottom:6px}
 main.today-active .month-summary-row{gap:0;margin-bottom:10px}
@@ -4141,9 +3994,9 @@ main.today-active .shift-widget.idle>.shift-btn.round-primary{width:96px;height:
 main.today-active .shift-actions{bottom:calc(var(--viewport-bottom) + var(--nav-float-bottom) + var(--nav-height) + 10px);z-index:35}
 main.today-active .shift-actions .shift-btn.round-primary{width:96px;height:96px;min-height:96px;font-size:20px;border:6px solid var(--bg)}
 .earlier-chip{position:absolute;inset-inline-start:max(16px,calc(50% - 168px));bottom:72px;min-height:36px;padding:7px 12px;border:1px solid var(--border);border-radius:999px;background:var(--nav-glass-strong);color:var(--ink-dim);font:inherit;font-size:13px;font-weight:600;box-shadow:0 8px 20px rgba(40,32,18,.14);cursor:pointer}
-.earlier-popover{position:absolute;bottom:150px;inset-inline-start:50%;transform:translateX(50%);display:flex;align-items:center;gap:8px;padding:12px;border:1px solid var(--border);border-radius:18px;background:var(--surface);box-shadow:0 18px 40px rgba(40,32,18,.22);white-space:nowrap}
+.earlier-popover{position:absolute;bottom:150px;inset-inline-start:50%;transform:translateX(50%);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;max-width:calc(100vw - 24px);padding:12px;border:1px solid var(--border);border-radius:18px;background:var(--surface);box-shadow:0 18px 40px rgba(40,32,18,.22);white-space:normal;text-align:center}
+@media (max-width:380px){.earlier-popover{width:calc(100vw - 24px)}.earlier-popover input{flex:1 1 110px}}
 .earlier-popover[hidden]{display:none}
-main.today-active .planned-hint{margin:2px 2px 12px;font-size:13.5px;color:var(--ink-faint);text-align:center}
 @media (max-width:380px){.earlier-chip{inset-inline-start:10px;font-size:12px;padding:6px 9px}}
 
 

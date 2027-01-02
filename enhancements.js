@@ -35,7 +35,7 @@ function duplicateEntry(){
   const copy=deepClone(e);openEntryEditor();applyEntryTemplate(copy);$('#entryDate').value='';$('#entryEditorTitle').textContent='שכפול יום עבודה';$('#entryDate').focus();showToast('בחר תאריך חדש ושמור את היום');
 }
 function templateOptions(){
-  return Object.keys(monthData.days).sort().reverse().slice(0,15).map(d=>`<option value="${d}">${d.split('-').reverse().join('.')} · ${monthData.days[d].type==='sick'?'מחלה':`${monthData.days[d].in}–${monthData.days[d].out}`}</option>`).join('');
+  return Object.keys(monthData.days).sort().reverse().slice(0,15).map(d=>`<option value="${escapeHtml(d)}">${escapeHtml(d.split('-').reverse().join('.'))} · ${monthData.days[d].type==='sick'?'מחלה':`${escapeHtml(monthData.days[d].in)}–${escapeHtml(monthData.days[d].out)}`}</option>`).join('');
 }
 function entryDescription(e){return !e?'ללא רישום':e.type==='sick'?'יום מחלה':`${e.in}–${e.out}${e.brk?` · ${e.brk} דקות הפסקה`:''}${e.note?` · ${e.note}`:''}`;}
 async function openHistory(date=null){

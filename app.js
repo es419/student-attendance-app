@@ -451,11 +451,12 @@ async function checkCapWarningOnce(){
   try{
     const userId = currentUserId;
     if(!userId) return;
-    await supabaseClient.from('break_reminders').insert({
+    const { error } = await supabaseClient.from('break_reminders').insert({
       user_id: userId,
       fire_at: new Date().toISOString(),
       message: `שים לב: הגעת ל-${fmtHours(calc.rawTotal)} מתוך ${monthlyCap} שעות החודש`
     });
+    if(error) throw error; // not warned yet: a later check may retry
     await kvSet('capWarningState', { month: thisMonthKey });
   }catch(e){
     console.error('checkCapWarning failed', e);
@@ -474,11 +475,45 @@ function deepClone(obj){
 }
 
 function normalizeSettings(saved = null){
-  const merged = { ...deepClone(DEFAULT_SETTINGS), ...(saved || {}) };
-  if(!Number.isFinite(Number(merged.sickDayHours)) || Number(merged.sickDayHours) < 0) merged.sickDayHours = 0;
-  if(!Array.isArray(merged.deductions)) merged.deductions = deepClone(DEFAULT_SETTINGS.deductions);
-  if(!Array.isArray(merged.additions)) merged.additions = deepClone(DEFAULT_SETTINGS.additions);
+  const source = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+  const merged = { ...deepClone(DEFAULT_SETTINGS), ...source };
+  // A corrupt numeric field (string, NaN, null, negative, absurd) must never
+  // reach the pay math or the settings form: fall back to the default for
+  // that field only, keeping every valid sibling. Bounds mirror the save
+  // validation; legitimate zeros (sick hours, cap warning off, free break,
+  // repeat off) stay zero.
+  const num = (value, fallback, { min = 0, max = Infinity, exclusiveMin = false } = {}) => {
+    if(value === null || value === undefined || value === '' || typeof value === 'boolean') return fallback;
+    const n = Number(value);
+    return Number.isFinite(n) && (exclusiveMin ? n > min : n >= min) && n <= max ? n : fallback;
+  };
+  merged.hourlyRate = num(merged.hourlyRate, DEFAULT_SETTINGS.hourlyRate, { exclusiveMin: true });
+  merged.regularHours = num(merged.regularHours, DEFAULT_SETTINGS.regularHours, { exclusiveMin: true, max: 24 });
+  merged.sickDayHours = num(merged.sickDayHours, DEFAULT_SETTINGS.sickDayHours, { max: 24 });
+  merged.ot125Hours = num(merged.ot125Hours, DEFAULT_SETTINGS.ot125Hours, { max: 24 });
+  merged.monthlyCap = num(merged.monthlyCap, DEFAULT_SETTINGS.monthlyCap, { exclusiveMin: true });
+  merged.freeBreakMinutes = num(merged.freeBreakMinutes, DEFAULT_SETTINGS.freeBreakMinutes);
+  merged.capWarnHours = num(merged.capWarnHours, DEFAULT_SETTINGS.capWarnHours);
+  merged.checkOutRepeatMinutes = num(merged.checkOutRepeatMinutes, DEFAULT_SETTINGS.checkOutRepeatMinutes);
+  const rows = (value, fallback, amountField, amountMax) => {
+    if(!Array.isArray(value)) return deepClone(fallback);
+    return value.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map((item, i) => ({
+      ...item,
+      id: typeof item.id === 'string' && item.id ? item.id : `row-${i}`,
+      name: typeof item.name === 'string' && item.name.trim() ? item.name : (amountField === 'percent' ? 'רכיב' : 'תוספת'),
+      [amountField]: num(item[amountField], 0, { max: amountMax })
+    }));
+  };
+  merged.deductions = rows(merged.deductions, DEFAULT_SETTINGS.deductions, 'percent', 100);
+  merged.additions = rows(merged.additions, DEFAULT_SETTINGS.additions, 'amount', Infinity);
+  if(!['system','dark','light'].includes(merged.themeMode)) merged.themeMode = DEFAULT_SETTINGS.themeMode;
+  if(!['bronze','copper','teal'].includes(merged.accentColor)) merged.accentColor = DEFAULT_SETTINGS.accentColor;
+  if(!['decimal','clock'].includes(merged.hoursFormat)) merged.hoursFormat = DEFAULT_SETTINGS.hoursFormat;
   if(!['straight','wavy','segmented','dots','gradient'].includes(merged.progressStyle)) merged.progressStyle = 'straight';
+  merged.attendanceRemindersEnabled = typeof merged.attendanceRemindersEnabled === 'boolean'
+    ? merged.attendanceRemindersEnabled : DEFAULT_SETTINGS.attendanceRemindersEnabled;
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(merged.checkOutReminderTime || '')) merged.checkOutReminderTime = DEFAULT_SETTINGS.checkOutReminderTime;
+  if(merged.workPlan !== undefined && (!merged.workPlan || typeof merged.workPlan !== 'object' || Array.isArray(merged.workPlan))) delete merged.workPlan;
   return merged;
 }
 
@@ -1061,7 +1096,7 @@ function buildShiftWidget(){
         ${lpButton('clockInBtn','round-primary','כניסה','כניסה עכשיו — החזיקו לחיצה כדי לאשר')}
         <form id="earlierEntryForm" class="earlier-entry earlier-popover" ${earlierEntryDraft ? '' : 'hidden'}>
           <label for="earlierEntryTime">היום בשעה</label>
-          <input type="time" id="earlierEntryTime" required value="${earlierEntryDraft?.time || ''}">
+          <input type="time" id="earlierEntryTime" required value="${escapeHtml(earlierEntryDraft?.time || '')}">
           <button type="submit">אישור</button><button type="button" id="earlierEntryCancel">ביטול</button>
         </form>
       </section>`;
@@ -1070,7 +1105,7 @@ function buildShiftWidget(){
     const since = `${activeSession.date.slice(8,10)}.${activeSession.date.slice(5,7)} ${activeSession.checkIn}`;
     return `
       <section class="shift-widget stale">
-        <div class="shift-status">${ICONS.warn} משמרת פתוחה מאז ${since}</div>
+        <div class="shift-status">${ICONS.warn} משמרת פתוחה מאז ${escapeHtml(since)}</div>
         <p class="stale-text">נראה ששכחת להחתים יציאה. הזן את שעת היציאה האמיתית או בטל את המשמרת.</p>
         <div class="shift-actions">
           <button id="resolveStaleBtn" class="shift-btn" type="button">${ICONS.edit} הזן יציאה</button>
@@ -1083,7 +1118,7 @@ function buildShiftWidget(){
     const b = activeSession.breaks[activeSession.breaks.length-1];
     return `
       <section class="shift-widget on-break">
-        <div class="shift-status">${ICONS.coffee}בהפסקה מהשעה ${b.start}</div>
+        <div class="shift-status">${ICONS.coffee}בהפסקה מהשעה ${escapeHtml(b.start)}</div>
         <p id="departureHint" class="departure-hint" aria-live="off">${departureHint()}</p>
         <div class="shift-actions">
           ${lpButton('endBreakBtn','',ICONS.play+'חזרה','חזרה מהפסקה — החזיקו לחיצה כדי לאשר')}
@@ -1094,7 +1129,7 @@ function buildShiftWidget(){
   }
   return `
     <section class="shift-widget active">
-      <div class="shift-status"><span class="live-dot" aria-hidden="true"></span>במשמרת מהשעה ${activeSession.checkIn}</div>
+      <div class="shift-status"><span class="live-dot" aria-hidden="true"></span>במשמרת מהשעה ${escapeHtml(activeSession.checkIn)}</div>
       <div id="shiftElapsed" class="shift-timer mono"></div>
       <p id="departureHint" class="departure-hint" aria-live="off">${departureHint()}</p>
       <div class="shift-actions">
@@ -1382,8 +1417,8 @@ function recentShiftsHTML(calc){
   return dates.map(date=>{
     const e=monthData.days[date], h=calc.perDay[date]||{total:0,pay:0};
     const weekday=new Date(date+'T00:00:00').toLocaleDateString('he-IL',{weekday:'short'}).replace('יום ','');
-    const when=e.type==='sick'?`מחלה · ${fmtHours(h.total)} שעות`:`${e.in}–${e.out} · ${fmtHours(h.total)} שעות`;
-    return `<div class="recent-row"><div><strong>${weekday} · ${date.slice(8,10)}.${date.slice(5,7)}</strong><span>${when}</span></div><span class="mono">${fmtMoney(h.pay)}</span></div>`;
+    const when=e.type==='sick'?`מחלה · ${fmtHours(h.total)} שעות`:`${escapeHtml(e.in)}–${escapeHtml(e.out)} · ${fmtHours(h.total)} שעות`;
+    return `<div class="recent-row"><div><strong>${escapeHtml(weekday)} · ${escapeHtml(date.slice(8,10))}.${escapeHtml(date.slice(5,7))}</strong><span>${when}</span></div><span class="mono">${fmtMoney(h.pay)}</span></div>`;
   }).join('');
 }
 function expectedFromPlan(plan, calc, monthSettings){
@@ -1480,7 +1515,7 @@ function renderNow(){
         </div>` : ''}
         <div class="pay-row subtotal"><span>שכר ברוטו משוער</span><span class="mono">${fmtMoney(calc.gross)}</span></div>
         <div class="deductions-list">
-          ${calc.deductionAmounts.map(d => `<div class="pay-row"><span>${escapeHtml(d.name)} (${d.percent}%)</span><span class="mono">-${fmtMoney(d.amount)}</span></div>`).join('')}
+          ${calc.deductionAmounts.map(d => `<div class="pay-row"><span>${escapeHtml(d.name)} (${escapeHtml(d.percent)}%)</span><span class="mono">-${fmtMoney(d.amount)}</span></div>`).join('')}
         </div>
       </div></details>
     </details>
@@ -1490,9 +1525,9 @@ function renderNow(){
 
     <div class="tab-panel" data-panel="shifts" ${activeTab!=='shifts' ? 'hidden' : ''}>
     <section class="month-select">
-      <button id="prevMonth" aria-label="חודש קודם">‹</button>
+      <button id="prevMonth" aria-label="חודש קודם">›</button>
       <span id="monthLabel">${HE_MONTHS[currentDate.getMonth()]} ${currentDate.getFullYear()}</span>
-      <button id="nextMonth" aria-label="חודש הבא">›</button>
+      <button id="nextMonth" aria-label="חודש הבא">‹</button>
     </section>
 
     <button class="add-entry-trigger" type="button" id="addEntryBtn">＋ הוספת יום</button>
@@ -1516,7 +1551,7 @@ function renderNow(){
           <label>הפסקה (דק') <input type="number" id="entryBreak" value="0" min="0" inputmode="numeric"></label>
         </div>
         <label class="entry-note-field">הערה (לא חובה) <input type="text" id="entryNote" maxlength="80" placeholder="למשל: ישיבת צוות"></label>
-        <div class="entry-tags" id="entryTags" role="group" aria-label="תגית ליום"><button type="button" data-tag="remote">מהבית</button><button type="button" data-tag="holiday">בחג</button></div>
+        <div class="entry-tags" id="entryTags" role="group" aria-label="תגית ליום"><button type="button" data-tag="remote" aria-label="תגית: מהבית" aria-pressed="false">מהבית</button><button type="button" data-tag="holiday" aria-label="תגית: בחג" aria-pressed="false">בחג</button></div>
         <p class="stale-note" id="staleNote" hidden>${ICONS.warn} משמרת שלא נסגרה — הזן את שעת היציאה האמיתית ושמור כדי לסגור אותה.</p>
         <p class="sick-entry-note" id="sickDayNote" hidden>${Number(monthSettings.sickDayHours) > 0 ? `מחלה: ${fmtHours(monthSettings.sickDayHours)} שעות בתעריף רגיל, בתשלום מהיום הראשון.` : 'כדי להזין יום מחלה, הגדירו תחילה את שעות התקן בהגדרות.'}</p>
         <button type="submit">שמור יום</button>
@@ -1535,7 +1570,7 @@ function renderNow(){
             <button type="button" id="exportExcelBtn">אקסל לחודש</button>
             <button type="button" id="exportAllBtn">אקסל לכל ההיסטוריה</button>
           </div></details>
-          <div class="view-toggle"><button type="button" data-view="calendar" class="${viewMode==='calendar'?'active':''}">לוח</button><button type="button" data-view="list" class="${viewMode==='list'?'active':''}">רשימה</button></div>
+          <div class="view-toggle" role="group" aria-label="תצוגת משמרות"><button type="button" data-view="calendar" class="${viewMode==='calendar'?'active':''}" aria-label="תצוגת לוח" aria-pressed="${viewMode==='calendar'}">לוח</button><button type="button" data-view="list" class="${viewMode==='list'?'active':''}" aria-label="תצוגת רשימה" aria-pressed="${viewMode==='list'}">רשימה</button></div>
         </div>
       </div>
       <div class="shift-filters"><label class="search-field"><span class="sr-only">חיפוש משמרות</span><input id="shiftSearch" type="search" placeholder="חיפוש לפי תאריך או הערה" autocomplete="off"></label><label><span class="sr-only">סינון משמרות</span><select id="shiftFilter"><option value="all">כל הימים</option><option value="overtime">שעות נוספות</option><option value="sick">מחלה</option><option value="remote">מהבית</option><option value="notes">עם הערות</option></select></label><button type="button" id="clearShiftFilters" aria-label="ניקוי חיפוש וסינון">נקה</button></div>
@@ -1613,7 +1648,7 @@ function animateNetHero(){
 
 function setEntryTag(tag){
   entryTagValue = TAG_LABELS[tag] ? tag : '';
-  document.querySelectorAll('#entryTags [data-tag]').forEach(b => b.classList.toggle('on', b.dataset.tag === entryTagValue));
+  document.querySelectorAll('#entryTags [data-tag]').forEach(b => { const on = b.dataset.tag === entryTagValue; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
 }
 
 let insightsRequestId = 0;
@@ -1624,7 +1659,7 @@ async function renderInsights(){
   const userId = currentUserId;
   const summarySettings = deepClone(settings);
   const hadContent = !!box.querySelector(".insight-card");
-  if(!hadContent) box.innerHTML = '<p class="insights-empty">טוען סיכום…</p>';
+  if(!hadContent) box.innerHTML = '<p class="insights-empty" role="status">טוען סיכום…</p>';
   let all = {};
   try{ all = await getAllMonthsData(); }
   catch(e){
@@ -1859,7 +1894,9 @@ function switchTab(tab){
 
 function updateEntriesView(calc = computeMonth()){
   document.querySelectorAll('[data-view]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.view === viewMode);
+    const active = btn.dataset.view === viewMode;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
   const container = document.getElementById('entriesContainer');
   if(!container) return;
@@ -2128,18 +2165,22 @@ function buildList(dates, calc){
     const isSick = e.type === 'sick';
     const dayTime = isSick
       ? `מחלה · ${fmtHours(h.total)} שעות`
-      : `${e.in}–${e.out}${e.brk>0?` · הפסקה ${e.brk} ד׳${h.excessBreakMin>0?` <span class="break-flag">(-${Math.round(h.excessBreakMin)} ד׳)</span>`:''}`:''}`;
+      : `${escapeHtml(e.in)}–${escapeHtml(e.out)}${e.brk>0?` · הפסקה ${escapeHtml(e.brk)} ד׳${h.excessBreakMin>0?` <span class="break-flag">(-${Math.round(h.excessBreakMin)} ד׳)</span>`:''}`:''}`;
+    const fullDate = `${weekday} ${Number(date.slice(8,10))} ב${HE_MONTHS[Number(date.slice(5,7))-1] || ''} ${date.slice(0,4)}`;
+    const rowLabel = isSick
+      ? `עריכת יום ${fullDate}, מחלה, ${fmtHours(h.total)} שעות, ${fmtMoney(h.pay)}`
+      : `עריכת יום ${fullDate}, ${e.in} עד ${e.out}, ${fmtHours(h.total)} שעות, ${fmtMoney(h.pay)}${e.tag && TAG_LABELS[e.tag] ? `, תגית ${TAG_LABELS[e.tag]}` : ''}${e.note ? `, הערה: ${e.note}` : ''}`;
     const chips = isSick
       ? `<span class="chip sick">מחלה · ${fmtHours(h.total)} ש׳</span>`
       : `${h.regular>0?`<span class="chip regular">${fmtHours(h.regular)}</span>`:''}${h.ot125>0?`<span class="chip ot125">${fmtHours(h.ot125)}</span>`:''}${h.ot150>0?`<span class="chip ot150">${fmtHours(h.ot150)}</span>`:''}`;
-    return `<div class="swipe-wrap"><div class="swipe-bg" aria-hidden="true">${ICONS.trash}מחק</div><div class="entry-row ${isSick ? 'sick-entry-row' : ''}" data-date="${date}" tabindex="0" role="button" aria-label="עריכת יום ${date}" style="--i:${Math.min(idx, 14)}">
+    return `<div class="swipe-wrap"><div class="swipe-bg" aria-hidden="true">${ICONS.trash}מחק</div><div class="entry-row ${isSick ? 'sick-entry-row' : ''}" data-date="${escapeHtml(date)}" tabindex="0" role="button" aria-label="${escapeHtml(rowLabel)}" style="--i:${Math.min(idx, 14)}">
       <div class="entry-row-top">
         <div class="entry-main">
-          <div class="entry-date">${weekday} · ${day}.${String(currentDate.getMonth()+1).padStart(2,'0')}</div>
+          <div class="entry-date">${escapeHtml(weekday)} · ${escapeHtml(day)}.${String(currentDate.getMonth()+1).padStart(2,'0')}</div>
           <div class="entry-time">${dayTime}</div>${e.note ? `<div class="entry-note">${escapeHtml(e.note)}</div>` : ''}
         </div>
         <div class="entry-pay mono">${fmtMoney(h.pay)}</div>
-        <button class="entry-del" data-del="${date}" aria-label="מחק">✕</button>
+        <button class="entry-del" data-del="${escapeHtml(date)}" aria-label="${escapeHtml(`מחיקת יום ${fullDate}`)}">✕</button>
       </div>
       <div class="entry-chips">${chips}${e.tag && TAG_LABELS[e.tag] ? `<span class="chip tag">${TAG_LABELS[e.tag]}</span>` : ''}</div>
     </div></div>`;
@@ -2171,7 +2212,14 @@ function buildCalendar(calc){
     if(hasEntry && !AttendanceRecords.matches(date,e,h,shiftSearch,shiftFilter)) cls += ' filtered-out';
     if(hasEntry && e.type === 'sick') cls += ' sick-day';
     if(isToday) cls += ' today';
-    cells += `<button type="button" class="${cls}" data-date="${date}" aria-label="עריכת ${date}" style="--i:${d};--heat:${hasEntry ? (e.type === 'sick' ? 0.35 : Math.min(1, h.total / refHours)).toFixed(2) : 0}">
+    const cellDate = new Date(year, month, d);
+    const cellWeekday = cellDate.toLocaleDateString('he-IL', { weekday:'long' });
+    const cellLabel = `עריכת ${cellWeekday} ${d} ב${HE_MONTHS[month]} ${year}${isToday ? ', היום' : ''}` + (!hasEntry
+      ? ', אין רישום'
+      : e.type === 'sick'
+        ? `, מחלה, ${fmtHours(h.total)} שעות`
+        : `, ${e.in} עד ${e.out}, ${fmtHours(h.total)} שעות${e.tag && TAG_LABELS[e.tag] ? `, תגית ${TAG_LABELS[e.tag]}` : ''}${e.note ? ', יש הערה' : ''}`);
+    cells += `<button type="button" class="${cls}" data-date="${date}" aria-label="${escapeHtml(cellLabel)}" style="--i:${d};--heat:${hasEntry ? (e.type === 'sick' ? 0.35 : Math.min(1, h.total / refHours)).toFixed(2) : 0}">
       <span class="cal-day-num">${d}</span>${hasEntry && (e.note || e.tag) ? '<span class="cal-note-dot"></span>' : ''}
       ${hasEntry && e.type === 'sick' ? '<span class="cal-sick-mark">מ</span>' : ''}
       ${hasEntry ? `
@@ -2347,9 +2395,9 @@ function renderDeductionRows(){
   const draft = settingsDraft || settings;
   wrap.innerHTML = draft.deductions.map((d,i) => `
     <div class="deduction-row" data-idx="${i}">
-      <input type="text" value="${escapeHtml(d.name)}" data-field="name">
-      <input type="number" value="${d.percent}" step="0.1" data-field="percent">
-      <button type="button" data-remove="${i}">✕</button>
+      <input type="text" value="${escapeHtml(d.name)}" data-field="name" aria-label="${escapeHtml(`שם רכיב ניכוי ${i+1}`)}">
+      <input type="number" value="${escapeHtml(d.percent)}" step="0.1" min="0" max="100" inputmode="decimal" data-field="percent" aria-label="${escapeHtml(`אחוז ניכוי: ${d.name}`)}">
+      <button type="button" data-remove="${i}" aria-label="${escapeHtml(`הסרת רכיב ניכוי: ${d.name}`)}">✕</button>
     </div>
   `).join('');
   wrap.querySelectorAll('input[data-field]').forEach(input => input.addEventListener('input', () => {
@@ -2369,9 +2417,9 @@ function renderAdditionRows(){
   const draft = settingsDraft || settings;
   wrap.innerHTML = draft.additions.map((a,i) => `
     <div class="deduction-row" data-idx="${i}">
-      <input type="text" value="${escapeHtml(a.name)}" data-field="name">
-      <input type="number" value="${a.amount}" step="1" data-field="amount">
-      <button type="button" data-remove="${i}">✕</button>
+      <input type="text" value="${escapeHtml(a.name)}" data-field="name" aria-label="${escapeHtml(`שם תוספת ${i+1}`)}">
+      <input type="number" value="${escapeHtml(a.amount)}" step="1" min="0" inputmode="decimal" data-field="amount" aria-label="${escapeHtml(`סכום תוספת בשקלים: ${a.name}`)}">
+      <button type="button" data-remove="${i}" aria-label="${escapeHtml(`הסרת תוספת: ${a.name}`)}">✕</button>
     </div>
   `).join('');
   wrap.querySelectorAll('input[data-field]').forEach(input => input.addEventListener('input', () => {
@@ -2388,10 +2436,14 @@ function renderAdditionRows(){
 
 function updateThemeButtonsUI(){
   document.querySelectorAll('.theme-mode-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.mode === settings.themeMode);
+    const active = btn.dataset.mode === settings.themeMode;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
   document.querySelectorAll('.accent-swatch').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.accent === settings.accentColor);
+    const active = btn.dataset.accent === settings.accentColor;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
   document.querySelectorAll('.progress-style-btn').forEach(btn => {
     const active = btn.dataset.progressStyle === (settings.progressStyle || 'straight');

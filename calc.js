@@ -95,12 +95,49 @@
   // exactly as before). A missing/corrupt snapshot field falls back to the
   // current value for that field only, so a partial snapshot can never crash
   // or silently zero a calculation.
+  // A snapshot value is usable only inside the same bounds the settings
+  // form enforces; anything else (string, NaN, negative, zero rate/cap)
+  // falls back to the current value for that field instead of silently
+  // zeroing or NaN-ing the month. Legitimate zeros stay zero.
+  const SNAPSHOT_NUMBER_RULES = {
+    hourlyRate: { exclusiveMin: true },
+    regularHours: { exclusiveMin: true, max: 24 },
+    sickDayHours: { max: 24 },
+    ot125Hours: { max: 24 },
+    monthlyCap: { exclusiveMin: true },
+    freeBreakMinutes: {}
+  };
+  function usableSnapshotNumber(value, rule) {
+    if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null;
+    const n = Number(value);
+    if (!Number.isFinite(n) || n < 0 || (rule.exclusiveMin && n === 0)) return null;
+    if (rule.max !== undefined && n > rule.max) return null;
+    return n;
+  }
+  function usableSnapshotRows(value, amountField, amountMax) {
+    if (!Array.isArray(value)) return null;
+    const rows = [];
+    for (const item of value) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      const amount = usableSnapshotNumber(item[amountField], { max: amountMax });
+      rows.push({ ...item, name: typeof item.name === 'string' ? item.name : '', [amountField]: amount === null ? 0 : amount });
+    }
+    return rows;
+  }
+
   function settingsForMonth(monthData, currentSettings) {
     const snapshot = monthData && typeof monthData === 'object' ? monthData.settingsSnapshot : null;
     if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return currentSettings;
     const effective = { ...currentSettings };
-    for (const field of SETTINGS_SNAPSHOT_FIELDS) {
-      if (snapshot[field] !== undefined) effective[field] = cloneSettingValue(snapshot[field]);
+    for (const [field, rule] of Object.entries(SNAPSHOT_NUMBER_RULES)) {
+      if (snapshot[field] === undefined) continue;
+      const n = usableSnapshotNumber(snapshot[field], rule);
+      if (n !== null) effective[field] = n;
+    }
+    for (const [field, amountField, amountMax] of [['deductions', 'percent', 100], ['additions', 'amount', undefined]]) {
+      if (snapshot[field] === undefined) continue;
+      const rows = usableSnapshotRows(snapshot[field], amountField, amountMax);
+      if (rows !== null) effective[field] = rows;
     }
     for (const field of ['deductions', 'additions']) {
       if (!Array.isArray(effective[field])) {

@@ -7,7 +7,7 @@ build: קבצי ה־frontend מוגשים כמו שהם.
 - **מפת מבנה וחוזים:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) —
   שכבות, קבצים, מפתחות נתונים, זרימת נתונים, העלאת גרסה ומה אסור לשבור.
 - **גרסה נוכחית:** המקור הוא [`release.json`](release.json)
-  (בעת כתיבה: 2.1.0, בנייה 36). היסטוריה מלאה ב־[CHANGELOG.md](CHANGELOG.md).
+  (בעת כתיבה: 2.2.14, בנייה 51). היסטוריה מלאה ב־[CHANGELOG.md](CHANGELOG.md).
 - **חיבור Telegram:** [TELEGRAM_SETUP.md](TELEGRAM_SETUP.md).
 - **ביצועים:** [PERFORMANCE.md](PERFORMANCE.md).
 

@@ -157,3 +157,14 @@ test('expected: breakdown audits the total by weekday and overrides',()=>{
  const o=janForecast({...janPlan,overrides:{'2027-01-08':5}});
  assert.ok(o.breakdown.some(b=>b.source==='override'&&b.weekday===5&&b.total===5));
 });
+
+test('expected: a recorded day with total 0 does not block planning',()=>{
+ // Jan 3 (Sun, planned 12) has a zero-hour record; it must still be planned.
+ const f=janForecast(janPlan,{'2027-01-03':{total:0}},null,new Date(2027,0,2,12));
+ assert.equal(f.actual,0);
+ assert.equal(f.planned,88);
+ assert.equal(f.expected,88);
+ assert.ok(f.rows.some(r=>r.date==='2027-01-03'&&r.status==='planned'&&r.hours===12));
+ const corrupt=janForecast(janPlan,{'2027-01-03':{total:'x'}},null,new Date(2027,0,2,12));
+ assert.equal(corrupt.expected,88);
+});
