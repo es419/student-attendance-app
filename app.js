@@ -98,20 +98,6 @@ function writeInitialCache(userId){
   }catch(e){ /* cache is best-effort */ }
 }
 const softHaptic = () => { try{ if(navigator.vibrate) navigator.vibrate(8); }catch(e){} };
-// Clock in/out haptics. Android/Chromium: navigator.vibrate pattern on
-// success (short double pulse in, longer double pulse out).
-// iOS Safari/PWA has no Vibration API at all (WebKit never shipped it), so
-// the round button carries a transparent native <input type="checkbox"
-// switch> label overlay: a real finger tap on it toggles the switch and
-// iOS plays its system Taptic tick. Scripted clicks do not tick on modern
-// iOS, which is why the overlay must receive the actual tap. Where neither
-// works, the visual pulse below is the fallback confirmation.
-const CLOCK_HAPTIC_PATTERNS = { in:[18,40,18], out:[32,50,32] };
-function clockHaptic(kind){
-  try{ if(navigator.vibrate) navigator.vibrate(CLOCK_HAPTIC_PATTERNS[kind] || 18); }catch(e){}
-  const btn = document.querySelector('.nav-clock-slot .shift-btn.round-primary, .shift-btn.round-primary');
-  if(btn){ btn.classList.remove('haptic-pulse'); void btn.offsetWidth; btn.classList.add('haptic-pulse'); }
-}
 const ICONS = {
   login: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>',
   logout: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
@@ -913,6 +899,22 @@ async function closeActiveSession(session){
   ]);
   for(const b of (session.breaks || [])) await cancelBreakReminder(b.reminderId);
   return true;
+}
+
+// Clock in/out haptics. Android/Chromium: navigator.vibrate pattern on
+// success (short double pulse in, longer double pulse out).
+// iOS Safari/PWA has no Vibration API at all (WebKit never shipped it), so
+// the round button carries a transparent native <input type="checkbox"
+// switch> label overlay: a real finger tap on it toggles the switch and
+// iOS plays its system Taptic tick. Scripted clicks do not tick on modern
+// iOS, which is why the overlay must receive the actual tap. Where neither
+// works, the visual pulse below is the fallback confirmation.
+const CLOCK_HAPTIC_PATTERNS = { in:[18,40,18], out:[32,50,32] };
+function clockHaptic(kind){
+  try{ if(typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(CLOCK_HAPTIC_PATTERNS[kind] || 18); }catch(e){}
+  if(typeof document === 'undefined') return;
+  const btn = document.querySelector('.nav-clock-slot .shift-btn.round-primary, .shift-btn.round-primary');
+  if(btn){ btn.classList.remove('haptic-pulse'); void btn.offsetWidth; btn.classList.add('haptic-pulse'); }
 }
 
 async function clockIn(earlier = null){
