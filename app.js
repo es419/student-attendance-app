@@ -940,7 +940,7 @@ async function clockIn(earlier = null){
     }catch(e){ console.error('reminders failed', e); } // reminders are best-effort
     earlierEntryDraft = null;
     renderShiftWidget();
-    clockHaptic('in');
+    if(typeof clockHaptic === 'function') clockHaptic('in');
     showToast('המשמרת התחילה — בהצלחה!');
   });
 }
@@ -1019,7 +1019,7 @@ async function clockOut(){
       try{ await loadMonth(currentDate); }catch(e){ monthData = latest; }
     }
     render();
-    clockHaptic('out');
+    if(typeof clockHaptic === 'function') clockHaptic('out');
     showToast('המשמרת הסתיימה ונשמרה');
     checkCapWarning();
   });
