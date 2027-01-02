@@ -661,6 +661,7 @@ function applyTheme(){
     resolvedTheme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
   }
   document.documentElement.setAttribute('data-theme', resolvedTheme);
+  document.documentElement.style.colorScheme = resolvedTheme;
   const accent = settings.accentColor || 'bronze';
   document.documentElement.setAttribute('data-accent', accent);
   document.documentElement.setAttribute('data-progress', settings.progressStyle || 'straight');
@@ -696,6 +697,62 @@ async function saveSettingsToStorage(next = settings){
   settings = merged;
   writeInitialCache(currentUserId);
   applyTheme();
+}
+
+// Settings changes apply to the UI immediately (optimistically) and persist
+// in the background, in order, so a slow server round-trip never makes the
+// settings screen feel stuck. Still-pending optimistic changes are re-applied
+// on top of each server-confirmed state so nothing flickers back.
+let settingsSaveChain = Promise.resolve();
+let settingsSavePending = 0;
+const pendingSettingsPartials = [];
+function queueSettingsTask(task, onError){
+  settingsSavePending++;
+  settingsSaving = true;
+  const run = settingsSaveChain.then(async () => {
+    try{ await task(); }
+    catch(e){ console.error('settings save failed', e); if(onError) onError(e); }
+    finally{
+      settingsSavePending--;
+      if(settingsSavePending === 0) settingsSaving = false;
+      for(const partial of pendingSettingsPartials) settings = { ...settings, ...partial };
+      applyTheme();
+      if(typeof updateThemeButtonsUI === 'function') updateThemeButtonsUI();
+      renderUnlessEditing();
+    }
+  });
+  settingsSaveChain = run;
+  return run;
+}
+function queueSettingsSave(next, onError){
+  pendingSettingsPartials.push(next);
+  return queueSettingsTask(async () => {
+    try{ await saveSettingsToStorage(next); }
+    finally{
+      const i = pendingSettingsPartials.indexOf(next);
+      if(i >= 0) pendingSettingsPartials.splice(i, 1);
+    }
+  }, onError);
+}
+function applySettingsOptimistically(next, onError){
+  const previous = {};
+  for(const key of Object.keys(next)) previous[key] = settings[key];
+  settings = { ...settings, ...next };
+  applyTheme();
+  updateThemeButtonsUI();
+  writeInitialCache(currentUserId);
+  queueSettingsSave(next, () => {
+    // Revert only fields the user has not changed again since.
+    const revert = {};
+    for(const key of Object.keys(next)) if(settings[key] === next[key]) revert[key] = previous[key];
+    if(Object.keys(revert).length){
+      settings = { ...settings, ...revert };
+      applyTheme();
+      updateThemeButtonsUI();
+      renderUnlessEditing();
+    }
+    if(onError) onError();
+  });
 }
 
 async function loadMonth(d){
@@ -1004,7 +1061,7 @@ function buildShiftWidget(){
         <div class="shift-status">${ICONS.coffee}בהפסקה מהשעה ${b.start}</div>
         <p id="departureHint" class="departure-hint" aria-live="off">${departureHint()}</p>
         <div class="shift-actions">
-          ${lpButton('endBreakBtn','',ICONS.play+'חזרה מהפסקה')}
+          ${lpButton('endBreakBtn','',ICONS.play+'חזרה','חזרה מהפסקה — החזיקו לחיצה כדי לאשר')}
           ${lpButton('clockOutBtn','round-primary','יציאה','סיום משמרת — החזיקו לחיצה כדי לאשר')}
         </div>
         <p class="lp-hint">החזיקו לחיצה כדי לאשר</p>
@@ -1016,7 +1073,7 @@ function buildShiftWidget(){
       <div id="shiftElapsed" class="shift-timer mono"></div>
       <p id="departureHint" class="departure-hint" aria-live="off">${departureHint()}</p>
       <div class="shift-actions">
-        ${lpButton('startBreakBtn','',ICONS.coffee+'יציאה להפסקה')}
+        ${lpButton('startBreakBtn','',ICONS.coffee+'הפסקה','יציאה להפסקה — החזיקו לחיצה כדי לאשר')}
         ${lpButton('clockOutBtn','round-primary','יציאה','סיום משמרת — החזיקו לחיצה כדי לאשר')}
       </div>
       <p class="lp-hint">החזיקו לחיצה כדי לאשר</p>
@@ -1305,8 +1362,15 @@ function recentShiftsHTML(calc){
   }).join('');
 }
 function expectedFromPlan(plan, calc, monthSettings){
+  // Expected = already worked this month + planned from today to month end
+  // (dated overrides beat the weekly pattern; see AttendancePlanner.forecast).
+  // The monthly target/cap never adds hours to this total.
   const fc = AttendancePlanner.forecast(plan, currentDate, calc.perDay, activeSession, new Date(), monthSettings.freeBreakMinutes);
-  const days = { ...(monthData.days || {}) };
+  const monthPrefix = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-`;
+  const days = {};
+  for(const [date, entry] of Object.entries(monthData.days || {})){
+    if(date.startsWith(monthPrefix)) days[date] = entry;
+  }
   for(const row of fc.rows){
     if(days[row.date] || !(row.hours > 0)) continue;
     const endMin = 8 * 60 + Math.round(row.hours * 60);
@@ -1314,7 +1378,7 @@ function expectedFromPlan(plan, calc, monthSettings){
     days[row.date] = { in:'08:00', out, brk:0 };
   }
   const pay = AttendanceCalc.computeMonth({ ...monthData, days }, monthSettings);
-  return { hours: fc.projected, gross: pay.gross, net: pay.net };
+  return { hours: fc.expected, actual: fc.actual, remaining: fc.remaining, gross: pay.gross, net: pay.net };
 }
 
 function expectedMonthHTML(calc, monthSettings){
@@ -1322,7 +1386,7 @@ function expectedMonthHTML(calc, monthSettings){
   const exp = expectedFromPlan(settings.workPlan, calc, monthSettings);
   const expected = exp;
   return `<div class="expected-row" aria-label="צפי לסוף החודש">
-    <div><span>שעות צפויות החודש</span><strong class="mono">${fmtHours(exp.hours)}</strong></div>
+    <div><span>שעות צפויות החודש</span><strong class="mono">${fmtHours(exp.hours)}</strong><small>בפועל ${fmtHours(exp.actual)} + מהיום ${fmtHours(exp.remaining)}</small></div>
     <div><span>שכר נטו צפוי</span><strong class="mono">${fmtMoney(expected.net)}</strong><small>ברוטו ${fmtMoney(expected.gross)}</small></div>
   </div>`;
 }
@@ -2329,7 +2393,6 @@ function openSettings(){
   });
 }
 function closeSettings(){
-  if(settingsSaving || plannerSaving) return;
   settingsDraft = null;
   settingsDirty = false;
   plannerOpen = false;
@@ -2342,35 +2405,33 @@ function closeSettings(){
 }
 
 document.querySelectorAll('.theme-mode-btn').forEach(btn => {
-  btn.addEventListener('click', async () => {
-    if(settingsSaving) return;
-    settingsSaving = true;
-    try{ await saveSettingsToStorage({ themeMode: btn.dataset.mode }); updateThemeButtonsUI(); }
-    catch(e){ console.error('theme save failed', e); showToast('המראה לא נשמר. בדוק חיבור ונסה שוב.'); }
-    finally{ settingsSaving = false; }
+  btn.addEventListener('click', () => {
+    applySettingsOptimistically({ themeMode: btn.dataset.mode },
+      () => showToast('המראה לא נשמר. בדוק חיבור ונסה שוב.'));
   });
 });
 document.querySelectorAll('.accent-swatch').forEach(btn => {
-  btn.addEventListener('click', async () => {
-    if(settingsSaving) return;
-    settingsSaving = true;
-    try{ await saveSettingsToStorage({ accentColor: btn.dataset.accent }); updateThemeButtonsUI(); }
-    catch(e){ console.error('accent save failed', e); showToast('הצבע לא נשמר. בדוק חיבור ונסה שוב.'); }
-    finally{ settingsSaving = false; }
+  btn.addEventListener('click', () => {
+    applySettingsOptimistically({ accentColor: btn.dataset.accent },
+      () => showToast('הצבע לא נשמר. בדוק חיבור ונסה שוב.'));
   });
 });
-
 document.querySelectorAll('.progress-style-btn').forEach(btn => {
-  btn.addEventListener('click', async () => {
-    if(settingsSaving) return;
-    settingsSaving = true;
-    const previousStyle = settings.progressStyle || 'straight';
-    // Reflect on the home bar immediately, before the server round-trip.
-    document.documentElement.setAttribute('data-progress', btn.dataset.progressStyle);
-    try{ await saveSettingsToStorage({ progressStyle: btn.dataset.progressStyle }); updateThemeButtonsUI(); }
-    catch(e){ document.documentElement.setAttribute('data-progress', previousStyle); console.error('progress style save failed', e); showToast('הסגנון לא נשמר. בדוק חיבור ונסה שוב.'); }
-    finally{ settingsSaving = false; }
+  btn.addEventListener('click', () => {
+    applySettingsOptimistically({ progressStyle: btn.dataset.progressStyle },
+      () => showToast('הסגנון לא נשמר. בדוק חיבור ונסה שוב.'));
   });
+});
+// Selects in settings apply the moment they change, like the buttons above.
+$('#setHoursFormat').addEventListener('change', ev => {
+  applySettingsOptimistically({ hoursFormat: ev.target.value === 'clock' ? 'clock' : 'decimal' },
+    () => showToast('התצוגה לא נשמרה. בדוק חיבור ונסה שוב.'));
+  renderUnlessEditing();
+});
+$('#setAttendanceReminders').addEventListener('change', ev => {
+  applySettingsOptimistically({ attendanceRemindersEnabled: ev.target.value === 'on' },
+    () => showToast('התזכורות לא נשמרו. בדוק חיבור ונסה שוב.'));
+  refreshAttendanceReminderSchedule().catch(e => console.error(e));
 });
 
 $('#telegramConnectBtn').addEventListener('click', async () => {
@@ -2418,8 +2479,7 @@ $('#addAddition').addEventListener('click', () => {
   settingsDraft.additions.push({ id: 'a'+Date.now(), name:'תוספת חדשה', amount:0 });
   renderAdditionRows();
 });
-$('#saveSettings').addEventListener('click', async () => {
-  if(settingsSaving) return;
+$('#saveSettings').addEventListener('click', () => {
   const num = id => Number($(id).value);
   const next = {
     hoursFormat: $('#setHoursFormat').value === 'clock' ? 'clock' : 'decimal',
@@ -2457,17 +2517,14 @@ $('#saveSettings').addEventListener('click', async () => {
   next.checkOutReminderTime = $('#setCheckOutReminderTime').value || '16:00';
   next.deductions = deductions;
   next.additions = additions;
-  settingsSaving = true;
-  $('#saveSettings').disabled = true;
-  try{
-    await saveSettingsToStorage(next);
-    await refreshAttendanceReminderSchedule();
-    settingsSaving = false;
-    closeSettings();
-    render();
-    showToast('ההגדרות נשמרו');
-  }catch(e){ console.error('settings save failed', e); showToast('ההגדרות לא נשמרו. בדוק חיבור ונסה שוב.'); }
-  finally{ settingsSaving = false; $('#saveSettings').disabled = false; }
+  // Apply and close immediately; persistence continues in the background
+  // (the sync indicator shows it) and a failure reverts with a toast.
+  applySettingsOptimistically(next,
+    () => showToast('ההגדרות לא נשמרו. בדוק חיבור ונסה שוב.'));
+  refreshAttendanceReminderSchedule().catch(e => console.error(e));
+  closeSettings();
+  render();
+  showToast('ההגדרות עודכנו');
 });
 $('#resetData').addEventListener('click', async () => {
   if(!confirm('למחוק את רישומי החודש המוצג? אפשר לשחזר רישומים מההיסטוריה.')) return;

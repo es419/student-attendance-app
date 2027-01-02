@@ -4159,3 +4159,21 @@ html[data-progress="dots"] .punch-strip{background:radial-gradient(circle at 6px
 html[data-progress="gradient"] .punch-strip{background:linear-gradient(90deg,color-mix(in srgb,var(--teal) 25%,transparent),color-mix(in srgb,#6e8ca6 35%,transparent))}
 html[data-progress="straight"] .punch-strip{background:var(--surface-2)}
 @media (max-height:640px){main.today-active .tab-panel[data-panel="today"]{padding-bottom:calc(var(--nav-clearance) + var(--banner-room) + 84px)}}
+
+/* Today home v7: the round clock button must not move when a shift starts.
+   Idle, active and on-break all anchor it to the same fixed dock geometry
+   (centred, same bottom), so כניסה and יציאה occupy the exact same circle.
+   Break/return is a small chip in the earlier-entry chip's spot instead of
+   a large button in the flex row, which used to push the round button
+   off-centre and into the nav pill. */
+main.today-active .shift-widget:is(.active,.on-break) .shift-actions{inset-inline:0;max-width:none;margin-inline:0;height:96px;pointer-events:none}
+main.today-active .shift-widget:is(.active,.on-break) .shift-actions>*{pointer-events:auto}
+main.today-active .shift-widget:is(.active,.on-break) .shift-actions .shift-btn.round-primary{position:absolute;inset-inline:0;bottom:0;margin-inline:auto}
+main.today-active .shift-widget:is(.active,.on-break) .shift-actions .shift-btn:not(.round-primary){position:absolute;inset-inline-start:max(16px,calc(50% - 168px));bottom:72px;flex:none;width:auto;min-height:40px;padding:8px 14px;border:1px solid var(--border);border-radius:999px;background:var(--nav-glass-strong);color:var(--ink-dim);font-size:13px;font-weight:600;box-shadow:0 8px 20px rgba(40,32,18,.14);white-space:nowrap}
+main.today-active .shift-widget:is(.active,.on-break) .shift-actions .shift-btn:not(.round-primary) .lp-label{display:inline-flex;align-items:center;gap:6px}
+main.today-active .shift-widget:is(.active,.on-break) .shift-actions .shift-btn:not(.round-primary) .ico{width:16px;height:16px;margin-inline-end:0}
+@media (max-width:380px){main.today-active .shift-widget:is(.active,.on-break) .shift-actions .shift-btn:not(.round-primary){inset-inline-start:10px;font-size:12px;padding:7px 10px}}
+
+/* Native chrome (status bar text, scrollbars, form controls) follows the theme. */
+html[data-theme="light"]{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark}

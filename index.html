@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BQtDDJ2jwNv/0qfBXDI6pxB7+qB5cCtsG4D6romza4o=' 'sha256-ynKc3SySwS5/FjiKq50MOovqeTxKQvr2GlQwGsx0hxU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://ojzemdselyxxscbbvssm.supabase.co wss://ojzemdselyxxscbbvssm.supabase.co; worker-src 'self'; manifest-src 'self'; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XRQwQLnCTOMDgmHruOCsdsdh2ciAXQTJ2fGdn0kjOII=' 'sha256-ynKc3SySwS5/FjiKq50MOovqeTxKQvr2GlQwGsx0hxU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://ojzemdselyxxscbbvssm.supabase.co wss://ojzemdselyxxscbbvssm.supabase.co; worker-src 'self'; manifest-src 'self'; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>נוכחות</title>
 <link rel="preload" as="image" href="icon-192.png" fetchpriority="high">
@@ -26,6 +26,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="format-detection" content="telephone=no">
 <meta name="theme-color" id="themeColorMeta" content="#0f161d">
+<meta name="color-scheme" content="light dark">
 <script>
 // Apply saved theme instantly to prevent Flash of Unstyled Content (FOUC)
 (function(){
@@ -36,6 +37,7 @@
       mode = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
     }
     document.documentElement.setAttribute('data-theme', mode);
+    document.documentElement.style.colorScheme = mode;
     document.documentElement.setAttribute('data-accent', (cached && cached.accentColor) ? cached.accentColor : 'bronze');
     var meta = document.getElementById('themeColorMeta');
     if(meta) meta.setAttribute('content', mode === 'dark' ? '#0f161d' : '#eef2f5');
@@ -57,8 +59,8 @@ if ('serviceWorker' in navigator) {
 </script>
 <link rel="dns-prefetch" href="//ojzemdselyxxscbbvssm.supabase.co">
 <link rel="preconnect" href="https://ojzemdselyxxscbbvssm.supabase.co" crossorigin>
-<link rel="stylesheet" href="styles.css?v=2.2.9-b46">
-<link rel="stylesheet" href="polish.css?v=2.2.9-b46">
+<link rel="stylesheet" href="styles.css?v=2.2.10-b47">
+<link rel="stylesheet" href="polish.css?v=2.2.10-b47">
 </head>
 <body>
 <div id="viewportProbe" aria-hidden="true"></div>
@@ -235,18 +237,18 @@ if ('serviceWorker' in navigator) {
 <aside id="updateBanner" class="update-banner" hidden role="status"><div><strong>עדכון חדש מוכן</strong><span>התקנה קצרה, הרישומים נשמרים בחשבון שלך.</span></div><button type="button" id="installUpdateBtn">עדכן עכשיו</button></aside>
 <div id="releaseNotes" class="pro-overlay" hidden><section class="pro-sheet" role="dialog" aria-modal="true" aria-labelledby="releaseNotesTitle"><div class="pro-sheet-head"><h2 id="releaseNotesTitle">מה חדש</h2><button id="closeReleaseNotes" type="button" aria-label="סגירה">✕</button></div><p data-app-version></p><ul></ul></section></div>
 
-<script src="vendor/supabase.js?v=2.2.9-b46"></script>
-<script src="calc.js?v=2.2.9-b46"></script>
-<script src="planner.js?v=2.2.9-b46"></script>
-<script src="state.js?v=2.2.9-b46"></script>
-<script src="planner-ui.js?v=2.2.9-b46"></script>
-<script src="release.js?v=2.2.9-b46"></script>
-<script src="records.js?v=2.2.9-b46"></script>
-<script src="report.js?v=2.2.9-b46"></script>
-<script src="enhancements.js?v=2.2.9-b46"></script>
-<script src="updates.js?v=2.2.9-b46"></script>
-<script src="viewport.js?v=2.2.9-b46"></script>
-<script src="app.js?v=2.2.9-b46"></script>
-<script src="polish.js?v=2.2.9-b46"></script>
+<script src="vendor/supabase.js?v=2.2.10-b47"></script>
+<script src="calc.js?v=2.2.10-b47"></script>
+<script src="planner.js?v=2.2.10-b47"></script>
+<script src="state.js?v=2.2.10-b47"></script>
+<script src="planner-ui.js?v=2.2.10-b47"></script>
+<script src="release.js?v=2.2.10-b47"></script>
+<script src="records.js?v=2.2.10-b47"></script>
+<script src="report.js?v=2.2.10-b47"></script>
+<script src="enhancements.js?v=2.2.10-b47"></script>
+<script src="updates.js?v=2.2.10-b47"></script>
+<script src="viewport.js?v=2.2.10-b47"></script>
+<script src="app.js?v=2.2.10-b47"></script>
+<script src="polish.js?v=2.2.10-b47"></script>
 </body>
 </html>
